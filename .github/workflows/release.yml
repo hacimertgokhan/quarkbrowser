@@ -16,6 +16,7 @@ jobs:
   build:
     name: ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -26,7 +27,10 @@ jobs:
           - os: macos-latest
             target: aarch64-apple-darwin
             asset: quark-aarch64-apple-darwin.tar.gz
-          - os: macos-13
+          # Cross-compiled from the arm64 runner: the Apple toolchain targets
+          # both arches, and this avoids the scarce/retiring Intel macOS runner
+          # that otherwise leaves this job queued until it times out.
+          - os: macos-latest
             target: x86_64-apple-darwin
             asset: quark-x86_64-apple-darwin.tar.gz
           - os: windows-latest
