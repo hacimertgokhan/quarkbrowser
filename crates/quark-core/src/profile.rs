@@ -60,6 +60,8 @@ pub struct Profile {
     #[serde(default)]
     pub network: NetworkPolicy,
     #[serde(default)]
+    pub media: crate::media::MediaPolicy,
+    #[serde(default)]
     pub security: LaunchSecurity,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start_url: Option<String>,

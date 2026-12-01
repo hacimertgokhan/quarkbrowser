@@ -27,6 +27,7 @@ use std::time::{Duration, Instant};
 
 use quark_cdp::CdpClient;
 use quark_core::network::WebRtcPolicy;
+use quark_core::trace::{PlaybackProbe, TrafficTrace};
 use quark_core::{spoof, CookieJar, Profile};
 use serde_json::{json, Value};
 use thiserror::Error;
@@ -131,7 +132,16 @@ impl LaunchedBrowser {
         } else {
             free_port()?
         };
-        let args = build_args(profile, opts, &user_data_dir, port);
+        // Launch to about:blank and navigate to the real start URL only after
+        // the stealth init-script is registered — otherwise the *first* page
+        // loads before the spoof is in place and sees the raw browser.
+        let deferred_start = profile
+            .start_url
+            .clone()
+            .filter(|u| u != "about:blank" && !u.is_empty());
+        let mut launch_profile = profile.clone();
+        launch_profile.start_url = None;
+        let args = build_args(&launch_profile, opts, &user_data_dir, port);
 
         let child = Command::new(&exe)
             .args(&args)
@@ -156,6 +166,10 @@ impl LaunchedBrowser {
             cdp,
         };
         browser.apply_overrides(profile)?;
+        // Now the spoof is registered for every new document: load the target.
+        if let Some(url) = deferred_start {
+            browser.navigate(&url)?;
+        }
         Ok(browser)
     }
 
@@ -304,6 +318,25 @@ impl LaunchedBrowser {
     /// [`CookieJar::device_matches`]).
     pub fn session_device_matches(&self, jar: &CookieJar) -> Option<bool> {
         jar.device_matches(&self.device_digest)
+    }
+
+    // ----- traffic & playback verification --------------------------------
+
+    /// Read the browser's Performance timeline for the current page: TLS
+    /// handshake, status, protocol, bytes and sub-resource totals. Proves the
+    /// navigation produced *real* traffic rather than a silent failure.
+    pub fn traffic_trace(&mut self) -> Result<TrafficTrace> {
+        let v = self.evaluate(TrafficTrace::PROBE)?;
+        Ok(serde_json::from_value(v).unwrap_or_default())
+    }
+
+    /// Watch a media element (`selector`, e.g. `"video"`) for `window_ms` and
+    /// report whether its playback clock advanced — i.e. whether the video/audio
+    /// is genuinely playing (the far side accepted and is streaming), not stalled.
+    pub fn probe_playback(&mut self, selector: &str, window_ms: u32) -> Result<PlaybackProbe> {
+        let js = PlaybackProbe::probe_js(selector, window_ms);
+        let v = self.evaluate(&js)?;
+        Ok(serde_json::from_value(v).unwrap_or_default())
     }
 
     /// Capture a PNG screenshot of the current page, returned as base64.
@@ -636,6 +669,9 @@ pub fn build_args(
             a.push("--disable-webrtc".into());
         }
     }
+
+    // Fake camera / microphone (synthesised device, optional file feed).
+    a.extend(profile.media.launch_flags());
 
     if opts.headless {
         a.push("--headless=new".into());

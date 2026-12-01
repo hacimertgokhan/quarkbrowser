@@ -13,8 +13,9 @@
 **A high-performance, low-footprint anti-detect browser framework — written in Rust.**
 
 Consistent, configurable fingerprints sites can't tell from a real device · timezone matched to the exit IP ·
-humanized mouse **and** keyboard · durable sessions that stay logged in as one device · proxy/VPN with leak detection ·
-drive it with [Meridian](https://github.com/hacimertgokhan/meridian).
+humanized mouse, keyboard **and** touch · durable sessions that stay logged in as one device · fake camera/mic ·
+proxy/VPN with leak detection · **verify real traffic actually happened** · drive it all with
+[Meridian](https://github.com/hacimertgokhan/meridian).
 
 [Install](#install) · [Quick start](#quick-start) · [Features](#features) · [Library](#use-it-from-code) · [CLI](#cli-reference) · [Docs](docs/README.md) · [Roadmap](docs/roadmap.md)
 
@@ -124,14 +125,42 @@ Rejects profiles that contradict themselves: CPU/memory vs `navigator`, UA vs pl
 `quark checkup` audits a profile for WebRTC leaks, the **dual-stack IPv4/IPv6** trap, and timezone/IP mismatches.
 `quark leak-check` launches the browser and reads the *actual* public IPv4 and IPv6 it exits from.
 
-#### Proxy / VPN
-http / https / socks5, IPv4 **and** IPv6 (literals auto-bracketed), with expected-geo so the timezone/IP rule can be
-enforced. WebRTC local-IP leak protection on by default.
+#### Proxy / VPN — paste a URL, done
+`Proxy::parse` takes what a provider gives you — `scheme://user:pass@host:port`, bare `host:port`, IPv6 (bracketed or
+bare), percent-encoded credentials — across http / https / socks5, IPv4 **and** IPv6 (literals auto-bracketed). Set an
+expected exit country and the timezone/IP rule is enforced. One command checks a proxy end to end:
 
-#### Humanized behaviour — mouse **and** keyboard
-A motion engine produces realistic mouse paths (Bézier + overshoot + tremor), scrolling, clicks and dwell timings — and
-a **typing engine** that makes adjacent-key typos, backspaces and retypes, with thinking pauses. Concrete event
-sequences for an automation layer to replay.
+```bash
+quark proxy socks5://user:pass@1.2.3.4:1080 --expected-country DE
+#   exit IPv4 : 203.0.113.9   exit IPv6 : (none)
+#   expected tz : Europe/Berlin (DE)   result : proxy carried traffic
+```
+
+WebRTC local-IP leak protection is on by default; `--ip-version v4|v6` pins the stack to avoid the dual-stack leak.
+
+#### Humanized behaviour — mouse, keyboard **and** touch
+A motion engine produces realistic mouse paths (Bézier + overshoot + tremor), scrolling, clicks and dwell timings; a
+**typing engine** that makes adjacent-key typos, backspaces and retypes with thinking pauses; and a **touch engine** for
+mobile/iOS — tap, double-tap, long-press, and eased, slightly-curved **swipe/fling** with momentum and a natural lift.
+All emitted as concrete event sequences for an automation layer to replay.
+
+#### Fake camera & microphone — undetectable
+When a site asks for the camera or mic, Quark presents a **synthesized device** (permission auto-granted) so
+`getUserMedia` just works — no real hardware touched. Feed it a clip (`--fake-video clip.y4m`) or let Quark generate a
+lifelike one (`--make-camera cam.y4m`). Crucially, the track labels are **sanitised**: a site sees `Integrated Camera` /
+`Microphone (Realtek(R) Audio)`, never Chromium's give-away `Fake Default Audio Input` or the backing file path.
+
+#### Did it *actually* work? — traffic & playback verification
+"Opened the page" ≠ "the page loaded". `quark verify` reads the browser's own Performance timeline to confirm a **real
+TLS handshake**, HTTP status, negotiated protocol (h2/h3) and the **bytes** that actually came down — and, for media,
+that a `<video>` genuinely **advanced its playback clock** (the far side accepted and is streaming). So you can assert a
+YouTube video really played or a blog article really loaded, not just that you navigated.
+
+```bash
+quark verify https://example.com/
+#   protocol/TLS : h3 / yes    handshake : yes (connect 40ms, TLS 40ms, TTFB 43ms)
+#   bytes : doc 634 B, 1 sub-resources = 1679 B    real traffic : yes
+```
 
 #### Durable sessions — stay logged in, as one device
 Captures and restores cookies **losslessly** — Secure / HttpOnly / SameSite, the `__Secure-`/`__Host-` prefix rules and
@@ -155,9 +184,24 @@ reliability, crash reporting, …).
 Bandwidth throttling, per-domain rate limiting, resource-type blocking, offline mode — plus live controls on a running
 browser (navigate, evaluate, cookies get/set/clear, geolocation, URL blocking, screenshots).
 
-#### Automation-ready
-Launches with a CDP endpoint and hands it to [Meridian](docs/meridian.md) for screen-native, DOM-free driving with real
-input.
+#### Automation-ready — built to be driven by Meridian
+Quark is the **stealth browser**; [**Meridian**](https://github.com/hacimertgokhan/meridian) is the **hands**. Launch a
+hardened, consistent identity and hand its CDP endpoint to Meridian for **screen-native, DOM-free** driving — Meridian
+acts on what's on screen with real input, and Quark feeds it the humanized mouse/keyboard/touch sequences above so the
+motion is indistinguishable from a person. See [Meridian integration](docs/meridian.md).
+
+```bash
+quark bridge --profile my.json           # prints a CDP endpoint (JSON) for Meridian to attach to
+```
+
+```ts
+// examples/meridian-quark.ts — Quark launches the identity, Meridian drives it.
+import { Meridian } from "meridian";
+const endpoint = JSON.parse(execSync("quark bridge --profile my.json").toString());
+const agent = await Meridian.attach(endpoint.webSocketDebuggerUrl);
+await agent.goto("https://example.com");
+await agent.humanClick("text=Sign in");   // replayed with Quark's humanized motion
+```
 
 ## Use it from code
 
@@ -218,12 +262,15 @@ let typed  = typing::type_text_seeded("hello world", &b, 7);   // includes typos
 | `quark validate <p>` | Consistency gate (non-zero exit on error) |
 | `quark checkup <p>` | Static leak audit (WebRTC / dual-stack / timezone-IP) |
 | `quark show <p>` | Human-readable summary |
-| `quark launch` | Launch a hardened, headful browser (`--persist <name>` keeps the profile, `--session <file>` restores/saves the login) |
+| `quark launch` | Launch a hardened, headful browser (`--persist <name>`, `--session <file>`, `--proxy <url>`, `--fake-media`, `--make-camera <f>`) |
+| `quark verify <url>` | Launch and prove **real traffic** (TLS/status/bytes); `--playback <sel>` checks a video actually plays |
+| `quark proxy <url>` | Check a proxy end to end: real exit IPv4/IPv6, dual-stack warning, expected timezone |
 | `quark session <jar>` | Inspect a saved session (cookies, Google login, device stamp; `--profile` checks the device match) |
 | `quark leak-check` | Launch headless and report the real public IPv4/IPv6 |
 | `quark bridge` | Launch and print a CDP endpoint (JSON) for Meridian |
 | `quark screenshot <url>` | Capture a PNG through a profile |
 | `quark motion` | Print a humanized mouse path (JSON) |
+| `quark gesture` | Print a humanized touch gesture (JSON) — tap/swipe/fling/long-press (mobile/iOS) |
 | `quark type <text>` | Print a humanized keystroke sequence with typos (JSON) |
 | `quark completions <shell>` | Shell completions (bash/zsh/fish/powershell/elvish) |
 
@@ -231,7 +278,7 @@ let typed  = typing::type_text_seeded("hello world", &b, 7);   // includes typos
 
 | Crate | Responsibility |
 |---|---|
-| [`quark-core`](crates/quark-core) | Fingerprint model, generation, **consistency**, geo, proxy, behaviour, **motion**, **typing**, network, **leak audit**, **durable sessions** (cookie jar + device identity), `ProfileBuilder`, stealth-script generation. No I/O. |
+| [`quark-core`](crates/quark-core) | Fingerprint model, generation, **consistency**, geo, **proxy** (URL parse), behaviour, **motion**/**typing**/**touch**, network, **leak audit**, **durable sessions** (cookie jar + device identity), **media** (fake camera/mic), **traffic verification**, `ProfileBuilder`, stealth-script generation. No I/O. |
 | [`quark-cdp`](crates/quark-cdp) | Minimal synchronous Chrome DevTools Protocol client. |
 | [`quark-launch`](crates/quark-launch) | Browser discovery, hardened + de-Googled launch, CDP overrides, runtime controls. |
 | [`quark-cli`](crates/quark-cli) | The `quark` binary. |
@@ -241,13 +288,13 @@ All crates are `#![forbid(unsafe_code)]`. See [architecture](docs/architecture.m
 
 ## Tested, end to end
 
-- **46 unit + integration tests** across every crate — generation determinism, the consistency checker catching real
-  contradictions, leak auditing, IPv6 bracketing, humanized typing (result matches the target despite typos), lossless
-  cookie round-trips (Secure/`__Secure-` prefix preserved), device-identity stability, builder, arg building, CDP discovery.
-- **A live end-to-end test** launches real Chrome and asserts, from inside the page, that `webdriver` is `false`, the
-  platform is `Win32`, and the cores/UA/WebGL vendor are all spoofed.
-- **A live session test** plants a Google-style login, restarts the browser, and proves the cookies come back under the
-  **same device identity** (a different seed is correctly rejected as a different device).
+- **73 unit + integration tests** across every crate — generation determinism, the consistency checker catching real
+  contradictions, leak auditing, IPv6 bracketing, humanized typing & touch gestures, lossless cookie round-trips
+  (Secure/`__Secure-` prefix preserved), device-identity stability, proxy-URL parsing, fake-media flags, the Y4M writer,
+  traffic-trace verdicts, builder, arg building, CDP discovery.
+- **Live tests against real Chrome 158** — assert from inside the page that `webdriver` is `false`, platform is `Win32`,
+  cores/UA/WebGL are spoofed; that a **Google login survives a restart** under the same device identity; that a
+  **fake camera really plays** a generated clip while its track label stays believable (no `Fake …`, no file path).
 - **An A/B test** (vanilla browser vs Quark) proves the fingerprint genuinely changes (Linux→Win32, 32→12 cores,
   different WebGL vendor) and that `HeadlessChrome` is hidden.
 - **Benchmarks** (`cargo bench`) — every hot path is sub-millisecond:
@@ -264,6 +311,7 @@ cargo test                                                   # unit + integratio
 QUARK_TEST_BROWSER=/path/to/chrome cargo test -p quark-launch --test e2e      # live
 QUARK_TEST_BROWSER=/path/to/chrome cargo test -p quark-launch --test ab       # A/B
 QUARK_TEST_BROWSER=/path/to/chrome cargo test -p quark-launch --test session  # login survives restart
+QUARK_TEST_BROWSER=/path/to/chrome cargo test -p quark-launch --test media    # fake camera really plays
 cargo bench -p quark-core
 ```
 

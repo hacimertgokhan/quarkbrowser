@@ -37,12 +37,15 @@ pub mod fingerprint;
 pub mod generate;
 pub mod geo;
 pub mod leak;
+pub mod media;
 pub mod motion;
 pub mod network;
 pub mod profile;
 pub mod proxy;
 pub mod session;
 pub mod spoof;
+pub mod touch;
+pub mod trace;
 pub mod typing;
 
 pub use builder::ProfileBuilder;
@@ -50,10 +53,12 @@ pub use device::{DeviceKind, Os};
 pub use error::{Error, Result};
 pub use fingerprint::Fingerprint;
 pub use geo::Geo;
+pub use media::MediaPolicy;
 pub use network::{IpVersion, WebRtcPolicy};
 pub use profile::Profile;
 pub use proxy::{Proxy, ProxyScheme};
 pub use session::{Cookie, CookieJar, SameSite};
+pub use trace::{PlaybackProbe, TrafficTrace};
 
 /// Version stamped into generated fingerprints and stealth scripts.
 pub const QUARK_CORE_VERSION: &str = env!("CARGO_PKG_VERSION");

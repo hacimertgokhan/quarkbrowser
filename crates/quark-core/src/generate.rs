@@ -133,6 +133,7 @@ pub fn profile(name: &str, os: Os, kind: DeviceKind, geo: Geo, seed: u64) -> Pro
         proxy: None,
         behavior: Default::default(),
         network: NetworkPolicy::default(),
+        media: Default::default(),
         security: LaunchSecurity::default(),
         start_url: None,
     }

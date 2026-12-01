@@ -6,6 +6,38 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.1.3] — 2026-12-01
+
+### Added
+
+- **Fake camera & microphone** (`quark-core::media`): synthesize a capture
+  device so `getUserMedia` always succeeds (auto-granted), optionally feeding a
+  file into the camera/mic. `write_test_y4m` generates a lifelike moving clip.
+  CLI: `quark launch --fake-media | --fake-video <f> | --fake-audio <f> |
+  --make-camera <f>`. The stealth script relabels tracks so a synthesized device
+  never reads as `Fake Default Audio Input` or leaks the backing file path —
+  labels look like a real `Integrated Camera` / `Microphone (Realtek(R) Audio)`.
+- **Traffic & playback verification** (`quark-core::trace`): read the browser's
+  Performance timeline to prove a navigation produced real traffic — TLS
+  handshake, HTTP status, negotiated protocol (h2/h3) and bytes — and
+  `probe_playback` proves a `<video>`/`<audio>` genuinely advanced (the far side
+  really served it). CLI: `quark verify <url> [--playback video] [--json]`.
+- **iOS / mobile touch gestures** (`quark-core::touch`): humanized
+  tap / double-tap / long-press / swipe / fling with iOS-flavoured timing, eased
+  and slightly curved. CLI: `quark gesture --kind swipe|fling|tap|...`.
+- **Proxy URL parsing** (`Proxy::parse`): accepts
+  `scheme://[user:pass@]host:port`, bare `host:port`, IPv6 (bracketed or bare),
+  percent-encoded credentials, scheme/port defaults. CLI `--proxy <url>` and
+  `--expected-country <CC>` on `generate`/`launch`/`verify`, plus a new
+  **`quark proxy <url>`** that launches through the proxy and reports the real
+  exit IPv4/IPv6, dual-stack warning and expected timezone.
+
+### Fixed
+
+- **First-page stealth gap**: the browser now launches to `about:blank` and
+  navigates to the start URL only after the stealth init-script is registered, so
+  the *first* page no longer loads before the spoof is in place.
+
 ## [0.1.2] — 2026-12-01
 
 ### Added

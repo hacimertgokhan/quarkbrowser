@@ -332,29 +332,60 @@ const STEALTH_TEMPLATE: &str = r#"
     defineGetter(Navigator.prototype, 'connection', value(conn), 'get connection');
   } catch (e) {}
 
-  // --- mediaDevices.enumerateDevices: a plausible, stable device set ---
+  // --- mediaDevices: a plausible device set + believable track labels ---
+  // Realistic labels so a synthesized (fake) camera/mic never reads as
+  // "Fake Default Audio Input" or leaks the backing file path. Labels are
+  // empty before permission (as real Chrome does) and populated after a grant.
+  const camLabel = Q.uaMobile ? 'Back Camera' : 'Integrated Camera';
+  const micLabel = Q.uaMobile ? 'Default' : 'Microphone (Realtek(R) Audio)';
+  const spkLabel = Q.uaMobile ? 'Default' : 'Speakers (Realtek(R) Audio)';
+  let mediaGranted = false;
+  const labelFor = (kind) =>
+    !mediaGranted ? '' : (kind === 'videoinput' ? camLabel : kind === 'audiooutput' ? spkLabel : micLabel);
   try {
     if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
       const rnd = prng(Q.canvas.seed >>> 1);
       const id = () => Array.from({ length: 16 }, () => Math.floor(rnd() * 16).toString(16)).join('');
       const group = id();
-      const devices = Q.uaMobile
+      const base = Q.uaMobile
         ? [
-            { kind: 'audioinput', label: '', deviceId: id(), groupId: group },
-            { kind: 'videoinput', label: '', deviceId: id(), groupId: group },
-            { kind: 'videoinput', label: '', deviceId: id(), groupId: group },
-            { kind: 'audiooutput', label: '', deviceId: 'default', groupId: group },
+            { kind: 'audioinput', deviceId: id(), groupId: group },
+            { kind: 'videoinput', deviceId: id(), groupId: group },
+            { kind: 'videoinput', deviceId: id(), groupId: group },
+            { kind: 'audiooutput', deviceId: 'default', groupId: group },
           ]
         : [
-            { kind: 'audioinput', label: '', deviceId: 'default', groupId: group },
-            { kind: 'audioinput', label: '', deviceId: id(), groupId: group },
-            { kind: 'videoinput', label: '', deviceId: id(), groupId: id() },
-            { kind: 'audiooutput', label: '', deviceId: 'default', groupId: group },
+            { kind: 'audioinput', deviceId: 'default', groupId: group },
+            { kind: 'audioinput', deviceId: id(), groupId: group },
+            { kind: 'videoinput', deviceId: id(), groupId: id() },
+            { kind: 'audiooutput', deviceId: 'default', groupId: group },
           ];
       navigator.mediaDevices.enumerateDevices = markNative(
-        () => Promise.resolve(devices.map((d) => ({ ...d, toJSON() { return d; } }))),
+        () => Promise.resolve(base.map((d) => {
+          const o = { ...d, label: labelFor(d.kind) };
+          o.toJSON = () => o;
+          return o;
+        })),
         'enumerateDevices',
       );
+    }
+
+    // Relabel tracks returned by getUserMedia so the fake device is invisible.
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      const origGUM = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      const relabel = (track) => {
+        try {
+          const lbl = track.kind === 'video' ? camLabel : micLabel;
+          Object.defineProperty(track, 'label', { get: () => lbl, configurable: true });
+        } catch (e) {}
+      };
+      navigator.mediaDevices.getUserMedia = markNative(function (constraints) {
+        return origGUM(constraints).then((stream) => {
+          mediaGranted = true;
+          stream.getTracks().forEach(relabel);
+          return stream;
+        });
+      }, 'getUserMedia');
     }
   } catch (e) {}
 

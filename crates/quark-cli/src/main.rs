@@ -48,6 +48,12 @@ enum Command {
     Motion(MotionArgs),
     /// Print a humanized keystroke sequence (JSON) with typos and corrections.
     Type(TypeArgs),
+    /// Print a humanized touch gesture (JSON) — tap/swipe/fling/long-press (mobile/iOS).
+    Gesture(GestureArgs),
+    /// Launch, load a URL, and verify real traffic happened (TLS/status/bytes; optional playback).
+    Verify(VerifyArgs),
+    /// Check a proxy end to end: real exit IPv4/IPv6, timezone match, leak audit.
+    Proxy(ProxyArgs),
     /// Inspect a saved session jar (cookie counts, Google login, device stamp).
     Session {
         /// Path to a session jar written by `quark launch --session`.
@@ -113,6 +119,70 @@ struct MotionArgs {
 }
 
 #[derive(clap::Args)]
+struct GestureArgs {
+    /// Gesture kind.
+    #[arg(long, value_enum, default_value_t = GestureKind::Swipe)]
+    kind: GestureKind,
+    /// Point / start "x,y".
+    #[arg(long, default_value = "180,620")]
+    from: String,
+    /// End "x,y" (for swipe/fling).
+    #[arg(long, default_value = "180,180")]
+    to: String,
+    #[arg(long, default_value_t = 1)]
+    seed: u64,
+}
+
+#[derive(Copy, Clone, ValueEnum)]
+enum GestureKind {
+    Tap,
+    DoubleTap,
+    LongPress,
+    Swipe,
+    Fling,
+}
+
+#[derive(clap::Args)]
+struct ProxyArgs {
+    /// Proxy URL: `scheme://[user:pass@]host:port` (http/https/socks5).
+    url: String,
+    /// The country the proxy should exit from (e.g. DE) for the timezone check.
+    #[arg(long, value_name = "CC")]
+    expected_country: Option<String>,
+    /// OS/device/country for the throwaway probe profile.
+    #[arg(long, value_enum, default_value_t = OsArg::Windows)]
+    os: OsArg,
+    #[arg(long, value_enum, default_value_t = DeviceArg::Desktop)]
+    device: DeviceArg,
+    #[arg(long, default_value = "US")]
+    country: String,
+    #[arg(long)]
+    executable: Option<PathBuf>,
+    #[arg(long)]
+    no_sandbox: bool,
+    /// Run headless (fine for a quick check).
+    #[arg(long)]
+    headless: bool,
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(clap::Args)]
+struct VerifyArgs {
+    #[command(flatten)]
+    launch: LaunchArgs,
+    /// Seconds to let the page settle before reading the timeline.
+    #[arg(long, default_value_t = 4)]
+    settle: u64,
+    /// Also verify a media element really plays (CSS selector, e.g. "video").
+    #[arg(long, value_name = "SELECTOR")]
+    playback: Option<String>,
+    /// Emit the full trace as JSON instead of a human summary.
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(clap::Args)]
 struct GenerateArgs {
     /// Profile name.
     #[arg(long, default_value = "quark-01")]
@@ -133,6 +203,12 @@ struct GenerateArgs {
     /// Preferred IP stack (avoids the dual-stack leak).
     #[arg(long, value_enum)]
     ip_version: Option<IpVerArg>,
+    /// Route through a proxy: `scheme://[user:pass@]host:port` (http/https/socks5).
+    #[arg(long, value_name = "URL")]
+    proxy: Option<String>,
+    /// The country the proxy exits from (e.g. DE) — enables the timezone/IP rule.
+    #[arg(long, value_name = "CC")]
+    expected_country: Option<String>,
     /// Write to this file instead of stdout.
     #[arg(long, short)]
     out: Option<PathBuf>,
@@ -184,6 +260,24 @@ struct LaunchArgs {
     /// Pass --no-sandbox (needed in some containers/CI).
     #[arg(long)]
     no_sandbox: bool,
+    /// Route through a proxy: `scheme://[user:pass@]host:port` (http/https/socks5).
+    #[arg(long, value_name = "URL")]
+    proxy: Option<String>,
+    /// The country the proxy exits from (e.g. DE) — enables the timezone/IP rule.
+    #[arg(long, value_name = "CC")]
+    expected_country: Option<String>,
+    /// Present a fake camera + microphone (auto-granted) so getUserMedia works.
+    #[arg(long)]
+    fake_media: bool,
+    /// Feed this clip into the fake camera (.y4m/.mjpeg). Implies --fake-media.
+    #[arg(long, value_name = "FILE")]
+    fake_video: Option<PathBuf>,
+    /// Feed this 16-bit PCM .wav into the fake microphone. Implies --fake-media.
+    #[arg(long, value_name = "FILE")]
+    fake_audio: Option<PathBuf>,
+    /// Generate a lifelike test clip for the fake camera at this path and use it.
+    #[arg(long, value_name = "FILE")]
+    make_camera: Option<PathBuf>,
     /// Extra raw browser flag, repeatable (e.g. --browser-arg=--disable-gpu).
     #[arg(long = "browser-arg")]
     browser_arg: Vec<String>,
@@ -275,6 +369,9 @@ fn main() -> Result<()> {
         Command::Screenshot(a) => cmd_screenshot(a),
         Command::Motion(a) => cmd_motion(a),
         Command::Type(a) => cmd_type(a),
+        Command::Gesture(a) => cmd_gesture(a),
+        Command::Verify(a) => cmd_verify(a),
+        Command::Proxy(a) => cmd_proxy(a),
         Command::Session { jar, profile } => cmd_session(jar, profile),
         Command::Completions { shell } => {
             use clap::CommandFactory;
@@ -369,6 +466,233 @@ fn cmd_motion(a: MotionArgs) -> Result<()> {
     Ok(())
 }
 
+fn cmd_gesture(a: GestureArgs) -> Result<()> {
+    use quark_core::behavior::Behavior;
+    use quark_core::touch;
+    let b = Behavior::human();
+    let from = parse_point(&a.from)?;
+    let steps = match a.kind {
+        GestureKind::Tap => touch::tap_seeded(from, &b, a.seed),
+        GestureKind::DoubleTap => touch::double_tap_seeded(from, &b, a.seed),
+        GestureKind::LongPress => touch::long_press_seeded(from, &b, a.seed),
+        GestureKind::Swipe => touch::swipe_seeded(from, parse_point(&a.to)?, false, &b, a.seed),
+        GestureKind::Fling => touch::swipe_seeded(from, parse_point(&a.to)?, true, &b, a.seed),
+    };
+    println!("{}", serde_json::to_string(&steps)?);
+    Ok(())
+}
+
+/// Translate the media CLI flags into the profile's media policy, generating a
+/// test camera clip when asked.
+fn apply_media(a: &LaunchArgs, profile: &mut Profile) -> Result<()> {
+    use quark_core::media::{write_test_y4m, MediaPolicy};
+    let want = a.fake_media
+        || a.fake_video.is_some()
+        || a.fake_audio.is_some()
+        || a.make_camera.is_some();
+    if !want {
+        return Ok(());
+    }
+    let mut media = MediaPolicy::fake();
+    if let Some(path) = &a.make_camera {
+        write_test_y4m(path, 640, 480, 120, 30).context("generating test camera clip")?;
+        eprintln!("fake camera: generated {}", path.display());
+        media.video_file = Some(path.clone());
+    }
+    if let Some(v) = &a.fake_video {
+        media.video_file = Some(v.clone());
+    }
+    if let Some(au) = &a.fake_audio {
+        media.audio_file = Some(au.clone());
+    }
+    profile.media = media;
+    Ok(())
+}
+
+/// Parse `--proxy`/`--expected-country` and attach the proxy to the profile,
+/// wiring the expected geography so the timezone/IP consistency rule applies.
+fn apply_proxy(
+    raw: Option<&str>,
+    expected_country: Option<&str>,
+    profile: &mut Profile,
+) -> Result<()> {
+    let Some(url) = raw else { return Ok(()) };
+    let mut proxy =
+        quark_core::Proxy::parse(url).map_err(|e| anyhow::anyhow!("invalid --proxy: {e}"))?;
+    // Expected geo: the named country, else assume the proxy matches the
+    // profile's own geo (so at least the rule has something coherent to check).
+    let geo = match expected_country {
+        Some(cc) => resolve_geo(cc),
+        None => profile.geo.clone(),
+    };
+    proxy.expected_geo = Some(geo);
+    profile.proxy = Some(proxy);
+    Ok(())
+}
+
+fn cmd_proxy(a: ProxyArgs) -> Result<()> {
+    let proxy =
+        quark_core::Proxy::parse(&a.url).map_err(|e| anyhow::anyhow!("invalid proxy: {e}"))?;
+
+    // Build a probe profile whose geo matches the expected exit country, so the
+    // timezone/IP rule has a concrete expectation to validate.
+    let geo_country = a.expected_country.as_deref().unwrap_or(&a.country);
+    let mut profile = build_profile(
+        "quark-proxy-check",
+        a.os,
+        a.device,
+        geo_country,
+        Some(7),
+        None,
+        None,
+    );
+    let expected_geo = resolve_geo(geo_country);
+    profile.proxy = Some(proxy.clone().with_expected_geo(expected_geo.clone()));
+    profile.start_url = Some("about:blank".to_string());
+
+    println!("Proxy: {}", proxy.server_arg());
+    if proxy.requires_auth() {
+        eprintln!(
+            "note: this proxy needs auth (user set). Credentials are stored on the profile; \
+             the current Tier-1 launcher does not answer the proxy auth challenge itself — \
+             drive it through Meridian or an auth-handling layer for authenticated exits."
+        );
+    }
+
+    let mut extra_args = Vec::new();
+    if a.no_sandbox {
+        extra_args.push("--no-sandbox".into());
+    }
+    let opts = LaunchOptions {
+        executable: a.executable.clone(),
+        headless: a.headless,
+        extra_args,
+        ..Default::default()
+    };
+
+    let mut browser = LaunchedBrowser::launch(&profile, &opts).context("launching through proxy")?;
+    let ips = browser.detect_public_ips();
+    browser.kill();
+
+    let report = ips.context("reading the exit IP (is the proxy reachable?)")?;
+
+    if a.json {
+        let out = serde_json::json!({
+            "proxy": proxy.server_arg(),
+            "ipv4": report.ipv4,
+            "ipv6": report.ipv6,
+            "dualStack": report.is_dual_stack(),
+            "expectedTimezone": expected_geo.timezone,
+        });
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+
+    println!("  exit IPv4     : {}", report.ipv4.as_deref().unwrap_or("(none)"));
+    println!("  exit IPv6     : {}", report.ipv6.as_deref().unwrap_or("(none)"));
+    if report.is_dual_stack() {
+        println!("  dual-stack    : YES — IPv4 and IPv6 differ; sites may see two exits.");
+        println!("                  → pin --ip-version to v4 or v6 to avoid the leak.");
+    }
+    println!("  expected tz   : {} ({})", expected_geo.timezone, geo_country.to_uppercase());
+    if report.ipv4.is_none() && report.ipv6.is_none() {
+        println!("  result        : NO exit IP seen — the proxy did not carry traffic.");
+        std::process::exit(1);
+    }
+    println!("  result        : proxy carried traffic (exit IP observed).");
+    Ok(())
+}
+
+fn cmd_verify(a: VerifyArgs) -> Result<()> {
+    let mut profile = match &a.launch.profile {
+        Some(path) => Profile::load(path).with_context(|| format!("loading {}", path.display()))?,
+        None => build_profile(
+            "quark-verify",
+            a.launch.os,
+            a.launch.device,
+            &a.launch.country,
+            a.launch.seed,
+            a.launch.webrtc,
+            a.launch.ip_version,
+        ),
+    };
+    let url = a
+        .launch
+        .url
+        .clone()
+        .unwrap_or_else(|| "https://example.com/".to_string());
+    profile.start_url = Some(url.clone());
+    apply_media(&a.launch, &mut profile)?;
+    apply_proxy(
+        a.launch.proxy.as_deref(),
+        a.launch.expected_country.as_deref(),
+        &mut profile,
+    )?;
+
+    let mut extra_args = a.launch.browser_arg.clone();
+    if a.launch.no_sandbox {
+        extra_args.push("--no-sandbox".into());
+    }
+    let opts = LaunchOptions {
+        executable: a.launch.executable.clone(),
+        headless: a.launch.headless,
+        port: a.launch.port,
+        keep_user_data: a.launch.keep_user_data,
+        user_data_dir: None,
+        extra_args,
+    };
+
+    let mut browser = LaunchedBrowser::launch(&profile, &opts).context("launching browser")?;
+    // ~10 polls/sec of document.readyState, capped by --settle seconds.
+    browser.wait_until_loaded((a.settle.max(1) * 10) as u32);
+    std::thread::sleep(std::time::Duration::from_millis(400));
+
+    let trace = browser.traffic_trace().context("reading the performance timeline")?;
+    let playback = match &a.playback {
+        Some(sel) => Some(
+            browser
+                .probe_playback(sel, 2500)
+                .context("probing media playback")?,
+        ),
+        None => None,
+    };
+    browser.kill();
+
+    if a.json {
+        let out = serde_json::json!({ "traffic": trace, "playback": playback });
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+
+    let yn = |b: bool| if b { "yes" } else { "NO" };
+    println!("Verifying: {url}");
+    println!("  status        : {}", if trace.status == 0 { "(opaque)".into() } else { trace.status.to_string() });
+    println!("  protocol/TLS  : {} / {}", if trace.protocol.is_empty() { "?" } else { &trace.protocol }, yn(trace.tls));
+    println!("  handshake     : {} (connect {:.0} ms, TLS {:.0} ms, TTFB {:.0} ms)", yn(trace.handshake_ok()), trace.connect_ms, trace.tls_ms, trace.ttfb_ms);
+    println!("  bytes         : doc {} B, {} sub-resources = {} B", trace.transfer_size, trace.resource_count, trace.resource_bytes);
+    println!("  real traffic  : {}", yn(trace.verified()));
+    if let Some(p) = &playback {
+        if p.found {
+            println!(
+                "  playback      : {} (advanced {:.2}s, readyState {}, {}x, {})",
+                yn(p.is_playing()),
+                p.advanced,
+                p.ready_state,
+                p.video_width,
+                if p.paused { "paused" } else { "playing" }
+            );
+        } else {
+            println!("  playback      : element '{}' not found", a.playback.as_deref().unwrap_or(""));
+        }
+    }
+
+    let ok = trace.verified() && playback.as_ref().map(|p| !p.found || p.is_playing()).unwrap_or(true);
+    if !ok {
+        std::process::exit(1);
+    }
+    Ok(())
+}
+
 fn cmd_screenshot(a: ScreenshotArgs) -> Result<()> {
     use base64::Engine;
 
@@ -450,7 +774,7 @@ fn doctor() -> Result<()> {
 }
 
 fn cmd_generate(a: GenerateArgs) -> Result<()> {
-    let profile = build_profile(
+    let mut profile = build_profile(
         &a.name,
         a.os,
         a.device,
@@ -459,6 +783,7 @@ fn cmd_generate(a: GenerateArgs) -> Result<()> {
         a.webrtc,
         a.ip_version,
     );
+    apply_proxy(a.proxy.as_deref(), a.expected_country.as_deref(), &mut profile)?;
     report_issues(&profile);
     let json = profile.to_json()?;
     match a.out {
@@ -628,6 +953,9 @@ fn cmd_launch(a: LaunchArgs, bridge: bool) -> Result<()> {
     } else if let Some(url) = deferred_url.clone() {
         profile.start_url = Some(url);
     }
+
+    apply_media(&a, &mut profile)?;
+    apply_proxy(a.proxy.as_deref(), a.expected_country.as_deref(), &mut profile)?;
 
     if !bridge {
         report_issues(&profile);
