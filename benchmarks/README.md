@@ -86,14 +86,15 @@ Legend: ✅ clean · ⚠️ partial · ❌ flagged · — not yet measured
 | WebGL ↔ OS consistent | ✅ | — | — | ⚠️ | — |
 | timezone ↔ exit IP enforced | ✅ | — | — | ❌ | ❌ |
 | canvas / audio noise | ✅ | — | — | ⚠️ | ❌ |
-| engine/core tells (Tier 0) | 🚧 building | engine-patched | engine-patched | ❌ | ❌ |
+| engine/core tells (Tier 0) | ❌ not yet (roadmap) | engine-patched | engine-patched | ❌ | ❌ |
 | memory footprint | — | — | — | — | — |
 | cold start | — | — | — | — | — |
 
-> **Depth, not deficiency.** Quark targets every layer a detector probes:
-> **Tier 1** (runtime injection + launch hardening) ships today and clears the
-> common and mid-tier tells; **Tier 0** is the engine/core layer where the few
-> tells no page-side JS can touch live (CDP presence, some timing oracles) — the
-> same layer Camoufox and BotBrowser work at, and the one Quark's own
-> [engine work](../docs/roadmap.md) is being built to. Quark is **alpha** because
-> it's young and moving fast, not because the design stops at Tier 1.
+> **Honest status.** Today Quark is a **Tier 1** tool — runtime injection + launch
+> hardening — and it clears the common and mid-tier tells. **Tier 0**, the
+> engine/core layer where the last tells no page-side JS can touch live (CDP
+> presence, some timing oracles), is **not done**: Camoufox and BotBrowser work
+> at that layer today, Quark does not — yet. The [`../build`](../build) pipeline
+> and [`../patches`](../patches) are the start of that work (see the
+> [roadmap](../docs/roadmap.md)); until a patched engine actually builds, this row
+> stays ❌ for Quark. That's why it's **alpha**.

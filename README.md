@@ -33,7 +33,8 @@ proxy/VPN with leak detection · **verify real traffic actually happened** · dr
 > ### ⚗️ Alpha — built in the open
 > Quark is in **active, early development**. The Tier 1 runtime layer below works today and every feature here is
 > covered by tests (80+ unit/integration plus live checks against real Chrome). The project is young: APIs may shift,
-> the deeper **Tier 0** engine/core layer is being built out (see the [roadmap](docs/roadmap.md)), and the
+> the deeper **Tier 0** engine/core layer is **planned, not built yet** (the `patches/` and `build/` dirs are
+> scaffolding — see the [roadmap](docs/roadmap.md)), and the
 > [benchmarks](benchmarks/) are a framework to fill, not a finished leaderboard. Feedback, issues and PRs are very
 > welcome.
 
@@ -355,17 +356,17 @@ cargo bench -p quark-core
 
 ## How it compares
 
-Quark lives alongside [Camoufox](https://github.com/daijro/camoufox) and BotBrowser, and is built to work at **every
-layer a detector probes** — not just the easy ones:
+Quark lives alongside [Camoufox](https://github.com/daijro/camoufox) and BotBrowser. Where each one works:
 
-- **Tier 1 — runtime (shipping today).** Launch hardening + injection neutralise the common and mid-tier tells
+- **Tier 1 — runtime (what Quark ships today).** Launch hardening + injection neutralise the common and mid-tier tells
   (`webdriver`, `HeadlessChrome`, zero `outerWidth`, empty plugins, permission/notification contradictions, GPU↔OS
   mismatches, timezone↔IP) and keep every signal internally consistent.
-- **Tier 0 — engine/core (in progress).** The deepest layer, where the few tells no page-side JS can touch live (CDP
-  presence, some timing oracles). This is the same layer Camoufox and BotBrowser operate at, and it's a first-class part
-  of Quark's design — see the [roadmap](docs/roadmap.md).
+- **Tier 0 — engine/core (Quark's roadmap, not shipped).** The deepest layer, where the few tells no page-side JS can
+  touch live (CDP presence, some timing oracles). **Camoufox and BotBrowser work here today; Quark does not — yet.** Its
+  `patches/` and `build/` directories are scaffolding, and closing this gap is the plan — see the
+  [roadmap](docs/roadmap.md).
 
-Quark is **alpha** because it's young and moving fast, not because the design stops at Tier 1. The
+So, plainly: today Quark is a **Tier 1** tool. It is **alpha** — young, moving fast, and not yet engine-level. The
 [`benchmarks/`](benchmarks/) folder has a neutral probe ([`detect.js`](benchmarks/detect.js)) and a scorer
 ([`scorecard.mjs`](benchmarks/scorecard.mjs)) you run against each browser to generate a real, reproducible comparison —
 we publish the method, not invented numbers.
