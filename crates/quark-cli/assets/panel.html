@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quark Browser</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: radial-gradient(1200px 700px at 50% -10%, #171f2b, #0d1117 70%); color: #e6edf3; min-height: 100vh; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 40px 16px 64px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .logo { width: 46px; height: 46px; border-radius: 12px; background: linear-gradient(135deg, #6ea8fe, #7b61ff);
+          display: grid; place-items: center; color: #0d1117; font-weight: 800; font-size: 26px; }
+  h1 { font-size: 26px; letter-spacing: .3px; }
+  .tag { color: #8b949e; margin: 2px 0 26px; }
+  .omni { display: flex; gap: 10px; }
+  .omni input { flex: 1; height: 52px; border-radius: 14px; border: 1px solid #30363d; background: #0b0f15;
+                color: #e6edf3; padding: 0 18px; font-size: 16px; }
+  .omni input:focus { outline: none; border-color: #7b61ff; }
+  .omni button { height: 52px; padding: 0 24px; border-radius: 14px; border: none; cursor: pointer;
+                 background: #7b61ff; color: #fff; font-weight: 700; font-size: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 999px;
+          border: 1px solid #30363d; background: #0f141b; color: #c9d1d9; font-size: 13px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #3fb950; }
+  .dot.warn { background: #d29922; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 28px; }
+  @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: #0f141b; border: 1px solid #222a35; border-radius: 16px; padding: 18px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: #8b949e; margin-bottom: 12px; }
+  label { display: block; font-size: 12px; color: #8b949e; margin: 10px 0 4px; }
+  select, .field { width: 100%; height: 36px; border-radius: 9px; border: 1px solid #30363d; background: #0b0f15;
+          color: #e6edf3; padding: 0 12px; font-size: 14px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  button.b { cursor: pointer; background: #161b22; color: #c9d1d9; border: 1px solid #30363d; border-radius: 10px;
+             height: 36px; padding: 0 14px; font-size: 14px; }
+  button.b:hover { background: #1c2330; }
+  button.b.primary { background: #7b61ff; border-color: #7b61ff; color: #fff; font-weight: 600; }
+  .out { margin-top: 14px; background: #0b0f15; border: 1px solid #222a35; border-radius: 10px; padding: 12px;
+         font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; color: #c9d1d9; white-space: pre-wrap; min-height: 22px; }
+  .ok { color: #3fb950; } .bad { color: #f85149; }
+  footer { margin-top: 30px; color: #6e7681; font-size: 12px; text-align: center; }
+  a { color: #6ea8fe; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Q</div>
+    <div>
+      <h1>Quark Browser</h1>
+      <div class="tag">A hardened, consistent identity — stealth, humanized, verifiable.</div>
+    </div>
+  </header>
+
+  <div class="omni">
+    <input id="url" placeholder="Search Google or type a URL" autofocus>
+    <button id="go">Go</button>
+  </div>
+  <div class="chips">
+    <span class="chip"><span class="dot"></span><span id="idlbl">identity…</span></span>
+    <span class="chip"><span class="dot" id="ipdot"></span><span id="iplbl">exit —</span></span>
+    <span class="chip"><span class="dot" id="wdot"></span>webdriver hidden</span>
+    <span class="chip" id="proxychip">no proxy</span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Identity</h2>
+      <div class="row2">
+        <div><label>OS</label>
+          <select id="os"><option>windows</option><option>macos</option><option>linux</option><option>android</option><option>ios</option></select></div>
+        <div><label>Device</label>
+          <select id="device"><option>desktop</option><option>mobile</option><option>tablet</option></select></div>
+      </div>
+      <div class="row2">
+        <div><label>Country</label><input class="field" id="country" value="US"></div>
+        <div><label>Seed</label><input class="field" id="seed" placeholder="random"></div>
+      </div>
+      <div class="btns"><button class="b primary" id="apply">Apply identity</button>
+        <button class="b" id="newid">New random</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Network &amp; privacy</h2>
+      <label>WebRTC policy</label>
+      <select id="webrtc"><option value="disable-non-proxied-udp">Disable non-proxied UDP (recommended)</option>
+        <option value="default">Default (leaky)</option><option value="disable-all">Disable all</option></select>
+      <label>IP version</label>
+      <select id="ipv"><option value="dual">Dual stack</option><option value="v4">Force IPv4</option><option value="v6">Force IPv6</option></select>
+      <div class="btns">
+        <button class="b" id="leak">Leak check</button>
+        <button class="b" id="verify">Verify traffic</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Media &amp; session</h2>
+      <div class="btns">
+        <button class="b" id="savesess">Save session</button>
+        <button class="b" id="loadsess">Load session</button>
+      </div>
+      <p style="color:#8b949e;font-size:12.5px;margin-top:12px">
+        A fake camera/mic can be enabled at launch with <code>--fake-media</code>. The track labels are sanitised so a
+        site sees a believable device, never <code>Fake …</code>.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Results</h2>
+      <div class="out" id="out">Pick an identity, then enter a URL to start browsing. A toolbar rides along on every page.</div>
+    </div>
+  </div>
+
+  <footer>
+    Quark Browser · <a href="https://github.com/hacimertgokhan/quarkbrowser" target="_blank">github.com/hacimertgokhan/quarkbrowser</a>
+    · drive it with <a href="https://github.com/hacimertgokhan/meridian" target="_blank">Meridian</a>
+  </footer>
+</div>
+
+<script>
+const api = async (p, b) => (await fetch(p, { method: b ? "POST" : "GET", headers: { "content-type": "application/json" }, body: b ? JSON.stringify(b) : undefined })).json();
+const $ = (id) => document.getElementById(id);
+const say = (m, c) => { const o = $("out"); o.textContent = m; o.className = "out " + (c || ""); };
+
+function navigate(raw) {
+  let u = (raw || "").trim(); if (!u) return;
+  if (!/^[a-z]+:\/\//i.test(u)) u = (u.includes(".") && !u.includes(" ")) ? "https://" + u : "https://www.google.com/search?q=" + encodeURIComponent(u);
+  location.href = u;
+}
+$("go").onclick = () => navigate($("url").value);
+$("url").addEventListener("keydown", (e) => { if (e.key === "Enter") navigate($("url").value); });
+
+$("apply").onclick = async () => {
+  say("Applying identity…");
+  const r = await api("/api/identity", { os: $("os").value, device: $("device").value, country: $("country").value,
+    seed: $("seed").value ? Number($("seed").value) : null, webrtc: $("webrtc").value, ipVersion: $("ipv").value });
+  say(r.ok ? "Applied.\n" + (r.summary || "") : "Error: " + (r.error || "?"), r.ok ? "ok" : "bad");
+  load();
+};
+$("newid").onclick = () => { $("seed").value = Math.floor(Math.random() * 1e6); $("apply").click(); };
+$("verify").onclick = async () => { say("Verifying this page…"); const r = await api("/api/verify");
+  say(r.ok ? `status ${r.status||"(opaque)"} · ${r.protocol||"?"} · TLS ${r.tls?"yes":"no"}\nhandshake ${r.handshakeOk?"yes":"NO"} · TTFB ${Math.round(r.ttfbMs)}ms\nbytes ${r.transferSize} doc + ${r.resourceBytes} sub\nreal traffic: ${r.verified?"YES":"NO"}` : "Error: " + r.error, r.verified ? "ok" : "bad"); };
+$("leak").onclick = async () => { say("Reading exit IPs…"); const r = await api("/api/leak");
+  say(`IPv4 ${r.ipv4||"(none)"}\nIPv6 ${r.ipv6||"(none)"}` + (r.dualStack?"\n⚠ dual-stack leak — pin IP version":""), r.dualStack ? "bad" : "ok"); };
+$("savesess").onclick = async () => { const r = await api("/api/session", { action: "save" }); say(r.ok ? "Saved " + r.count + " cookie(s)." : "Error: " + r.error, r.ok ? "ok" : "bad"); };
+$("loadsess").onclick = async () => { const r = await api("/api/session", { action: "load" }); say(r.ok ? "Loaded " + r.count + " cookie(s)." : "Error: " + r.error, r.ok ? "ok" : "bad"); };
+
+async function load() {
+  try {
+    const s = await api("/api/state");
+    $("idlbl").textContent = s.identity || "identity";
+    $("iplbl").textContent = "exit " + (s.ipv4 || s.ipv6 || "—");
+    $("ipdot").className = "dot" + (s.dualStack ? " warn" : "");
+    $("proxychip").textContent = s.proxy || "no proxy";
+    if (s.settings) { $("os").value = s.settings.os; $("device").value = s.settings.device;
+      $("country").value = s.settings.country; $("webrtc").value = s.settings.webrtc; $("ipv").value = s.settings.ipVersion; }
+  } catch (e) {}
+}
+load();
+</script>
+</body>
+</html>

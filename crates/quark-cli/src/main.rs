@@ -1,5 +1,7 @@
 //! `quark` — the Quark Browser command-line interface.
 
+mod app;
+
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
@@ -21,11 +23,13 @@ use quark_launch::{LaunchOptions, LaunchedBrowser};
 )]
 struct Cli {
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 
 #[derive(Subcommand)]
 enum Command {
+    /// Open the standalone Quark browser with its integrated toolbar (default).
+    App(AppArgs),
     /// Check the environment (browser binary, platform).
     Doctor,
     /// Generate a consistent profile and print it (or write it to a file).
@@ -283,6 +287,53 @@ struct LaunchArgs {
     browser_arg: Vec<String>,
 }
 
+impl Default for AppArgs {
+    fn default() -> Self {
+        Self {
+            os: "windows".into(),
+            device: "desktop".into(),
+            country: "US".into(),
+            seed: None,
+            executable: None,
+            no_sandbox: false,
+            headless: false,
+            fake_media: false,
+            session: PathBuf::from("quark-session.json"),
+        }
+    }
+}
+
+#[derive(clap::Args)]
+struct AppArgs {
+    /// Initial identity OS.
+    #[arg(long, default_value = "windows")]
+    os: String,
+    /// Initial device kind.
+    #[arg(long, default_value = "desktop")]
+    device: String,
+    /// Initial country (timezone/locale).
+    #[arg(long, default_value = "US")]
+    country: String,
+    /// Fixed seed (omit for random).
+    #[arg(long)]
+    seed: Option<u64>,
+    /// Explicit browser binary (otherwise found or auto-downloaded).
+    #[arg(long)]
+    executable: Option<PathBuf>,
+    /// Pass --no-sandbox (containers/CI).
+    #[arg(long)]
+    no_sandbox: bool,
+    /// Run headless (normally the app is a visible window).
+    #[arg(long)]
+    headless: bool,
+    /// Start with a fake camera + microphone available.
+    #[arg(long)]
+    fake_media: bool,
+    /// Where to store the session (cookies) jar.
+    #[arg(long, default_value = "quark-session.json")]
+    session: PathBuf,
+}
+
 #[derive(Copy, Clone, ValueEnum)]
 enum OsArg {
     Windows,
@@ -357,7 +408,9 @@ impl From<DeviceArg> for DeviceKind {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    match cli.command {
+    let command = cli.command.unwrap_or_else(|| Command::App(AppArgs::default()));
+    match command {
+        Command::App(a) => cmd_app(a),
         Command::Doctor => doctor(),
         Command::Generate(a) => cmd_generate(a),
         Command::Validate { profile } => cmd_validate(profile),
@@ -466,6 +519,21 @@ fn cmd_motion(a: MotionArgs) -> Result<()> {
     Ok(())
 }
 
+fn cmd_app(a: AppArgs) -> Result<()> {
+    app::run(app::AppOptions {
+        os: a.os,
+        device: a.device,
+        country: a.country,
+        seed: a.seed,
+        executable: a.executable,
+        no_sandbox: a.no_sandbox,
+        headless: a.headless,
+        fake_media: a.fake_media,
+        session_path: a.session,
+        extra_args: Vec::new(),
+    })
+}
+
 fn cmd_gesture(a: GestureArgs) -> Result<()> {
     use quark_core::behavior::Behavior;
     use quark_core::touch;
@@ -567,6 +635,7 @@ fn cmd_proxy(a: ProxyArgs) -> Result<()> {
         executable: a.executable.clone(),
         headless: a.headless,
         extra_args,
+        auto_download: true,
         ..Default::default()
     };
 
@@ -640,6 +709,7 @@ fn cmd_verify(a: VerifyArgs) -> Result<()> {
         keep_user_data: a.launch.keep_user_data,
         user_data_dir: None,
         extra_args,
+        auto_download: true,
     };
 
     let mut browser = LaunchedBrowser::launch(&profile, &opts).context("launching browser")?;
@@ -711,6 +781,7 @@ fn cmd_screenshot(a: ScreenshotArgs) -> Result<()> {
         keep_user_data: false,
         user_data_dir: None,
         extra_args,
+        auto_download: true,
     };
     let mut browser = LaunchedBrowser::launch(&profile, &opts).context("launching browser")?;
     browser.navigate(&a.url).context("navigate")?;
@@ -856,6 +927,7 @@ fn cmd_leak_check(a: LaunchArgs) -> Result<()> {
         keep_user_data: false,
         user_data_dir: None,
         extra_args,
+        auto_download: true,
     };
 
     let mut browser = LaunchedBrowser::launch(&profile, &opts).context("launching browser")?;
@@ -982,6 +1054,7 @@ fn cmd_launch(a: LaunchArgs, bridge: bool) -> Result<()> {
         keep_user_data,
         user_data_dir,
         extra_args,
+        auto_download: true,
     };
 
     let mut browser = LaunchedBrowser::launch(&profile, &opts).context("launching browser")?;

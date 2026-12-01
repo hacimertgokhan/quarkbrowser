@@ -54,6 +54,12 @@ jobs:
           staging="$(mktemp -d)"
           cp "target/${{ matrix.target }}/release/$bin" "$staging/"
           cp LICENSE README.md "$staging/"
+          # A double-click launcher for the standalone browser (app mode).
+          case "${{ matrix.target }}" in
+            *windows*) cp "packaging/Launch Quark Browser.bat" "$staging/" ;;
+            *apple*)   cp "packaging/Launch Quark Browser.command" "$staging/"; chmod +x "$staging/Launch Quark Browser.command" ;;
+            *)         cp "packaging/Launch Quark Browser.sh" "$staging/"; chmod +x "$staging/Launch Quark Browser.sh" ;;
+          esac
           cd "$staging"
           if [[ "${{ matrix.asset }}" == *.zip ]]; then
             7z a "$GITHUB_WORKSPACE/${{ matrix.asset }}" ./*

@@ -13,3 +13,6 @@ quark-core = { path = "../quark-core" }
 quark-cdp = { path = "../quark-cdp" }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+# Auto-download of Chrome-for-Testing when no browser is present.
+ureq = { version = "2.10.1", default-features = false, features = ["tls", "json"] }
+zip = { version = "2.2.0", default-features = false, features = ["deflate"] }

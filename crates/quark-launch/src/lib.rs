@@ -19,6 +19,8 @@
 // LaunchError wraps CdpError (which embeds tungstenite::Error); see quark-cdp.
 #![allow(clippy::result_large_err)]
 
+pub mod fetch;
+
 use std::io::{BufRead, BufReader};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
@@ -46,6 +48,8 @@ pub enum LaunchError {
     Core(#[from] quark_core::Error),
     #[error("timed out waiting for the DevTools endpoint on port {0}")]
     CdpTimeout(u16),
+    #[error("browser download failed: {0}")]
+    Fetch(String),
 }
 
 pub type Result<T> = std::result::Result<T, LaunchError>;
@@ -66,6 +70,10 @@ pub struct LaunchOptions {
     /// Extra raw browser flags appended before the start URL (e.g.
     /// `--no-sandbox` in a container, or `--disable-gpu` on a headless CI box).
     pub extra_args: Vec<String>,
+    /// When no browser is found, download Chrome-for-Testing into a per-user
+    /// cache and use it. Progress is printed to stderr. Off by default so a
+    /// library never triggers a large download unexpectedly; the CLI turns it on.
+    pub auto_download: bool,
 }
 
 impl LaunchOptions {
@@ -118,7 +126,11 @@ impl LaunchedBrowser {
     pub fn launch(profile: &Profile, opts: &LaunchOptions) -> Result<Self> {
         let exe = match &opts.executable {
             Some(p) => p.clone(),
-            None => find_browser().ok_or(LaunchError::BrowserNotFound)?,
+            None => match find_browser().or_else(fetch::cached) {
+                Some(p) => p,
+                None if opts.auto_download => fetch::download(|m| eprintln!("quark: {m}"))?,
+                None => return Err(LaunchError::BrowserNotFound),
+            },
         };
 
         let user_data_dir = match &opts.user_data_dir {
@@ -548,6 +560,38 @@ impl LaunchedBrowser {
         );
 
         Ok(())
+    }
+
+    /// Re-apply a profile's identity overrides to the live page (UA, platform,
+    /// timezone, locale, metrics, stealth). Used by the app shell to swap
+    /// identity without relaunching; take effect fully on the next navigation.
+    pub fn reapply_identity(&mut self, profile: &Profile) -> Result<()> {
+        self.apply_overrides(profile)
+    }
+
+    /// Register an extra script to run on every new document (in addition to the
+    /// stealth bundle) — used by the app shell to inject its control toolbar.
+    /// It also runs in the *current* document so it applies immediately.
+    pub fn add_init_script(&mut self, source: &str) -> Result<()> {
+        let s = self.page_session.clone();
+        self.cdp.send(
+            "Page.addScriptToEvaluateOnNewDocument",
+            json!({ "source": source }),
+            Some(&s),
+        )?;
+        // Also evaluate now so an already-open page gets it without a reload.
+        let _ = self.evaluate(source);
+        Ok(())
+    }
+
+    /// Is the browser process still alive?
+    pub fn is_running(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(None))
+    }
+
+    /// Block until the browser process exits (the user closes the window).
+    pub fn wait_for_exit(&mut self) {
+        let _ = self.child.wait();
     }
 
     /// Send a command, demoting any error to a warning.

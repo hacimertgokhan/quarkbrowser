@@ -6,6 +6,31 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-01
+
+### Added
+
+- **Standalone app — `quark app` (the default with no arguments)**: opens a
+  hardened Quark browser with an **integrated toolbar** injected into every page
+  (shadow-DOM, English) and a dashboard home page, backed by a small local
+  control server. From the toolbar/dashboard you browse (URL bar), swap identity
+  (OS/device/country/seed), toggle WebRTC and IP-stack, run **leak** and
+  **traffic-verify** checks, and save/load the session — no terminal needed.
+  Running `quark` with no subcommand starts this, so the release binary opens a
+  browser on double-click. Double-click launchers are bundled per platform.
+- **Automatic browser download**: when no Chromium-family browser is installed,
+  Quark downloads a pinned Chrome-for-Testing into `~/.quark-browsers` (override
+  with `$QUARK_BROWSERS_DIR`) and uses it — so "download Quark and run" just
+  works. The CLI enables this; `LaunchOptions::auto_download` controls it for
+  libraries. Verified end to end against a fresh cache.
+- `LaunchedBrowser::{add_init_script, reapply_identity, is_running,
+  wait_for_exit}` supporting the app shell.
+
+### Fixed
+
+- The app shell starts its control server *before* navigating to the dashboard,
+  so the first page always loads.
+
 ## [0.1.3] — 2026-12-01
 
 ### Added
