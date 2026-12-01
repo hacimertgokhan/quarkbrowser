@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: #0d1117; }
+  #card {
+    width: 1280px; height: 320px; position: relative; overflow: hidden;
+    background: radial-gradient(900px 500px at 18% -20%, #1b2330, #0d1117 62%);
+    font-family: 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;
+  }
+  .orbit { position: absolute; border: 2px solid #262d38; border-radius: 50%; }
+  #o1 { width: 500px; height: 170px; right: 40px; top: 60px; transform: rotate(-24deg); }
+  #o2 { width: 420px; height: 130px; right: 120px; top: 110px; transform: rotate(26deg); opacity: .7; }
+  .dot { position: absolute; border-radius: 50%; }
+  #d1 { width: 12px; height: 12px; background: #6ea8fe; right: 90px; top: 92px; }
+  #d2 { width: 10px; height: 10px; background: #7b61ff; right: 430px; top: 214px; }
+  .row { position: absolute; left: 60px; top: 92px; display: flex; align-items: center; gap: 30px; }
+  .mark { width: 136px; height: 136px; }
+  .wm { font-size: 76px; font-weight: 800; color: #e6edf3; line-height: 1; letter-spacing: -1px; }
+  .wm span { color: #8b949e; font-weight: 600; }
+  .sub { margin-top: 14px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 24px; color: #8b949e; }
+  .pills { margin-top: 16px; display: flex; gap: 12px; }
+  .pill {
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 19px; color: #8b949e;
+    border: 1px solid #30363d; background: #161b22; border-radius: 999px; padding: 6px 16px;
+  }
+  .rule {
+    position: absolute; left: 236px; bottom: 34px; width: 760px; height: 4px; border-radius: 2px;
+    background: linear-gradient(90deg, #6ea8fe, #7b61ff 55%, rgba(123,97,255,0));
+  }
+</style>
+</head>
+<body>
+  <div id="card">
+    <div class="orbit" id="o1"></div>
+    <div class="orbit" id="o2"></div>
+    <div class="dot" id="d1"></div>
+    <div class="dot" id="d2"></div>
+    <div class="row">
+      <img class="mark" src="logo.png" alt="">
+      <div>
+        <div class="wm">Quark <span>Browser</span></div>
+        <div class="sub">High-performance, low-footprint anti-detect browser &#183; Rust</div>
+        <div class="pills">
+          <span class="pill">Fingerprint</span>
+          <span class="pill">Timezone &#8596; IP</span>
+          <span class="pill">Humanized</span>
+          <span class="pill">Meridian</span>
+        </div>
+      </div>
+    </div>
+    <div class="rule"></div>
+  </div>
+</body>
+</html>
