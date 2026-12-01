@@ -49,6 +49,13 @@ pub struct Behavior {
     pub dwell_ms: Range,
     /// Reaction delay after a stimulus (ms).
     pub reaction_ms: Range,
+    /// Per-character probability of a typo (wrong adjacent key, then corrected).
+    #[serde(default = "default_typo_rate")]
+    pub typo_rate: f64,
+}
+
+fn default_typo_rate() -> f64 {
+    0.03
 }
 
 impl Behavior {
@@ -62,6 +69,7 @@ impl Behavior {
             scroll_step_px: Range::new(80, 260),
             dwell_ms: Range::new(120, 900),
             reaction_ms: Range::new(180, 520),
+            typo_rate: 0.03,
         }
     }
 
@@ -75,6 +83,7 @@ impl Behavior {
             scroll_step_px: Range::new(120, 360),
             dwell_ms: Range::new(60, 380),
             reaction_ms: Range::new(90, 260),
+            typo_rate: 0.02,
         }
     }
 

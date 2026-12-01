@@ -46,6 +46,27 @@ enum Command {
     Screenshot(ScreenshotArgs),
     /// Print a humanized mouse path (JSON) from the motion engine.
     Motion(MotionArgs),
+    /// Print a humanized keystroke sequence (JSON) with typos and corrections.
+    Type(TypeArgs),
+    /// Generate shell completions (bash, zsh, fish, powershell, elvish).
+    Completions {
+        #[arg(value_enum)]
+        shell: clap_complete::Shell,
+    },
+}
+
+#[derive(clap::Args)]
+struct TypeArgs {
+    /// The text to "type".
+    text: String,
+    #[arg(long, default_value_t = 1)]
+    seed: u64,
+    /// Per-character typo probability (0.0–1.0).
+    #[arg(long)]
+    typo_rate: Option<f64>,
+    /// Use the faster "experienced user" profile.
+    #[arg(long)]
+    fast: bool,
 }
 
 #[derive(clap::Args)]
@@ -237,7 +258,29 @@ fn main() -> Result<()> {
         Command::Bridge(a) => cmd_launch(a, true),
         Command::Screenshot(a) => cmd_screenshot(a),
         Command::Motion(a) => cmd_motion(a),
+        Command::Type(a) => cmd_type(a),
+        Command::Completions { shell } => {
+            use clap::CommandFactory;
+            clap_complete::generate(shell, &mut Cli::command(), "quark", &mut std::io::stdout());
+            Ok(())
+        }
     }
+}
+
+fn cmd_type(a: TypeArgs) -> Result<()> {
+    use quark_core::behavior::Behavior;
+    use quark_core::typing;
+    let mut behavior = if a.fast {
+        Behavior::fast_human()
+    } else {
+        Behavior::human()
+    };
+    if let Some(r) = a.typo_rate {
+        behavior.typo_rate = r;
+    }
+    let strokes = typing::type_text_seeded(&a.text, &behavior, a.seed);
+    println!("{}", serde_json::to_string(&strokes)?);
+    Ok(())
 }
 
 fn parse_point(s: &str) -> Result<quark_core::motion::Point> {
@@ -518,6 +561,12 @@ fn cmd_launch(a: LaunchArgs, bridge: bool) -> Result<()> {
 
     if !bridge {
         report_issues(&profile);
+    }
+    if a.headless {
+        eprintln!(
+            "note: running headless — this is more detectable. Prefer a visible (headful) window \
+             for anti-detect work; headless is best kept for screenshots/CI."
+        );
     }
 
     let mut extra_args = a.browser_arg.clone();

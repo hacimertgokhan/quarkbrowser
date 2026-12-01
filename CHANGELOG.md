@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-01
+
+### Added
+
+- **Humanized typing** (`quark-core::typing`): real keystroke sequences with
+  adjacent-key typos, backspace corrections and thinking pauses; `quark type`.
+- **camoufox/botbrowser-parity spoof surfaces** in the stealth script:
+  `navigator.plugins`/`mimeTypes` (PDF viewer set), Battery API,
+  `navigator.connection`, `mediaDevices.enumerateDevices`, speech-synthesis
+  voices, `screen.orientation`, and a richer `window.chrome`.
+- **A/B test** (`quark-launch::tests::ab`): vanilla browser vs Quark, proving the
+  fingerprint changes (platform/UA/cores/WebGL) and that "HeadlessChrome" is hidden.
+- `quark completions` (bash/zsh/fish/powershell/elvish).
+- **Prebuilt binaries**: a release workflow builds Linux/macOS/Windows archives
+  and attaches them to the GitHub release; `install.sh` one-liner installer.
+- Project logo and README header.
+
+### Changed
+
+- `quark launch` warns when run headless (headful is less detectable and the
+  recommended default).
+
 ## [0.1.0] — 2026-12-01
 
 The first alpha. Tier 1 (runtime injection) foundation.

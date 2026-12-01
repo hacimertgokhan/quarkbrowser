@@ -1,0 +1,68 @@
+<svg width="1280" height="320" viewBox="0 0 1280 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Quark Browser">
+  <defs>
+    <linearGradient id="h-accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6ea8fe"/>
+      <stop offset="1" stop-color="#7b61ff"/>
+    </linearGradient>
+    <radialGradient id="h-bg" cx="0.22" cy="0.1" r="0.9">
+      <stop offset="0" stop-color="#1b2330"/>
+      <stop offset="0.6" stop-color="#0d1117"/>
+      <stop offset="1" stop-color="#0d1117"/>
+    </radialGradient>
+    <linearGradient id="h-rule" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6ea8fe"/>
+      <stop offset="0.5" stop-color="#7b61ff"/>
+      <stop offset="1" stop-color="#7b61ff" stop-opacity="0"/>
+    </linearGradient>
+    <style>
+      .wm { font-family: 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif; font-weight: 800; }
+      .sub { font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace; }
+      .pill { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; fill: #8b949e; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="320" rx="24" fill="url(#h-bg)"/>
+
+  <!-- faint orbital decoration on the right -->
+  <g opacity="0.5">
+    <g transform="rotate(-24 980 150)">
+      <ellipse cx="980" cy="150" rx="250" ry="78" stroke="#30363d" stroke-width="2" fill="none"/>
+    </g>
+    <g transform="rotate(26 1040 170)">
+      <ellipse cx="1040" cy="170" rx="210" ry="64" stroke="#242b35" stroke-width="2" fill="none"/>
+    </g>
+    <circle cx="1196" cy="96" r="6" fill="#6ea8fe"/>
+    <circle cx="824" cy="214" r="5" fill="#7b61ff"/>
+    <circle cx="1120" cy="236" r="4" fill="#8b949e"/>
+  </g>
+
+  <!-- logo mark -->
+  <g transform="translate(72, 88) scale(0.56)">
+    <rect x="16" y="16" width="224" height="224" rx="54" fill="url(#h-accent)"/>
+    <g transform="rotate(-28 128 124)">
+      <ellipse cx="128" cy="124" rx="96" ry="40" stroke="#ffffff" stroke-opacity="0.35" stroke-width="5" fill="none"/>
+    </g>
+    <circle cx="206" cy="72" r="12" fill="#ffffff"/>
+    <circle cx="116" cy="126" r="52" stroke="#ffffff" stroke-width="16" fill="none"/>
+    <line x1="148" y1="158" x2="188" y2="198" stroke="#ffffff" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="116" cy="126" r="9" fill="#ffffff" fill-opacity="0.9"/>
+  </g>
+
+  <!-- wordmark -->
+  <text x="236" y="150" class="wm" font-size="76" fill="#e6edf3">Quark<tspan fill="#8b949e" font-weight="600"> Browser</tspan></text>
+  <text x="240" y="196" class="sub" font-size="25" fill="#8b949e">High-performance, low-footprint anti-detect browser &#183; Rust</text>
+
+  <!-- feature pills -->
+  <g>
+    <rect x="240" y="226" width="150" height="36" rx="18" fill="#161b22" stroke="#30363d"/>
+    <text x="315" y="250" class="pill" text-anchor="middle">Fingerprint</text>
+    <rect x="402" y="226" width="196" height="36" rx="18" fill="#161b22" stroke="#30363d"/>
+    <text x="500" y="250" class="pill" text-anchor="middle">Timezone &#8596; IP</text>
+    <rect x="610" y="226" width="150" height="36" rx="18" fill="#161b22" stroke="#30363d"/>
+    <text x="685" y="250" class="pill" text-anchor="middle">Humanized</text>
+    <rect x="772" y="226" width="126" height="36" rx="18" fill="#161b22" stroke="#30363d"/>
+    <text x="835" y="250" class="pill" text-anchor="middle">Meridian</text>
+  </g>
+
+  <rect x="240" y="286" width="760" height="4" rx="2" fill="url(#h-rule)"/>
+</svg>

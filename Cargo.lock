@@ -174,6 +174,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "clap_complete"
+version = "4.6.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a35200383f20018d41c14d1ab19c1727c697f544492143f7d93aa39f0187848"
+dependencies = [
+ "clap",
+]
+
+[[package]]
 name = "clap_derive"
 version = "4.6.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -531,7 +540,7 @@ dependencies = [
 
 [[package]]
 name = "quark-cdp"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde_json",
  "thiserror",
@@ -540,11 +549,12 @@ dependencies = [
 
 [[package]]
 name = "quark-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "base64",
  "clap",
+ "clap_complete",
  "quark-core",
  "quark-launch",
  "serde_json",
@@ -552,7 +562,7 @@ dependencies = [
 
 [[package]]
 name = "quark-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "criterion",
  "rand",
@@ -563,7 +573,7 @@ dependencies = [
 
 [[package]]
 name = "quark-launch"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "quark-cdp",
  "quark-core",

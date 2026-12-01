@@ -40,6 +40,7 @@ pub mod network;
 pub mod profile;
 pub mod proxy;
 pub mod spoof;
+pub mod typing;
 
 pub use builder::ProfileBuilder;
 pub use device::{DeviceKind, Os};

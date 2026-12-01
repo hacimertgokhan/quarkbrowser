@@ -16,6 +16,7 @@ path = "src/main.rs"
 quark-core = { path = "../quark-core" }
 quark-launch = { path = "../quark-launch" }
 clap = { workspace = true }
+clap_complete = "4"
 serde_json = { workspace = true }
 anyhow = { workspace = true }
 base64 = { workspace = true }
