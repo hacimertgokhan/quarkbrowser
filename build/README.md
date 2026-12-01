@@ -1,6 +1,6 @@
-# build/ — Tier 2 engine build tooling (scaffold)
+# build/ — Tier 0 engine build tooling (scaffold)
 
-Tooling to produce a patched Chromium build (Quark's **Tier 2**). This is intentionally **not** run
+Tooling to produce a patched Chromium build (Quark's **Tier 0**). This is intentionally **not** run
 on a contributor's laptop — a Chromium checkout is tens of gigabytes and the compile takes hours. It
 belongs in CI, producing release artifacts.
 

@@ -5,7 +5,7 @@
 - [Fingerprinting](fingerprinting.md) — the identity model, consistency rules, and what each surface does.
 - [Durable sessions](sessions.md) — stay logged in across restarts as one device (cookies + device identity).
 - [Meridian integration](meridian.md) — driving a Quark instance with screen-native automation.
-- [Roadmap](roadmap.md) — what's next, including the Tier 2 patched engine.
+- [Roadmap](roadmap.md) — what's next, including the Tier 0 patched engine.
 
 ## One-paragraph mental model
 

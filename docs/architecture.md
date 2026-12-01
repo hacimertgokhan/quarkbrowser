@@ -39,7 +39,7 @@ before navigation, and a stealth script injected via CDP
   (patched `toString`, descriptor shape, timing). We mitigate the obvious tells, which defeats
   common and mid-tier detectors — but runtime injection has a ceiling.
 
-### Tier 2 — engine patching (roadmap, scaffolded)
+### Tier 0 — engine patching (roadmap, scaffolded)
 
 Patch the Chromium C++ source so the values are produced by the engine itself, then compile a
 `quark` build. There is no JS trace to find because nothing is patched at runtime — this is what
@@ -50,9 +50,9 @@ indistinguishable from a stock build against top-tier detectors.
 - **Cons:** a large, slow build (fetch Chromium + depot_tools, apply patches, compile); delivered
   via CI, not on every developer's laptop.
 
-The [`patches/`](../patches) and [`build/`](../build) directories scaffold Tier 2. **Crucially,
+The [`patches/`](../patches) and [`build/`](../build) directories scaffold Tier 0. **Crucially,
 the fingerprint model in `quark-core` is shared by both tiers** — nothing you configure in Tier 1
-is thrown away when Tier 2 arrives; the same `Profile` feeds the engine patches.
+is thrown away when Tier 0 arrives; the same `Profile` feeds the engine patches.
 
 > A fully "Rust Chromium" does not exist and cannot be built in any realistic effort (Chromium is
 > tens of millions of lines of C++). "Rust-based" here means Quark's **control plane, fingerprint

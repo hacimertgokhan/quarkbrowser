@@ -86,12 +86,14 @@ Legend: ✅ clean · ⚠️ partial · ❌ flagged · — not yet measured
 | WebGL ↔ OS consistent | ✅ | — | — | ⚠️ | — |
 | timezone ↔ exit IP enforced | ✅ | — | — | ❌ | ❌ |
 | canvas / audio noise | ✅ | — | — | ⚠️ | ❌ |
-| engine-level (unpatchable JS tells) | ⚠️ Tier 2 WIP | ✅ | ✅ | ❌ | ❌ |
+| engine/core tells (Tier 0) | 🚧 building | engine-patched | engine-patched | ❌ | ❌ |
 | memory footprint | — | — | — | — | — |
 | cold start | — | — | — | — | — |
 
-> The honest gap: Camoufox and BotBrowser patch the **engine**, so they also beat
-> the handful of tells no JS injection can hide (CDP presence, some timing
-> oracles). Quark's Tier 1 (runtime injection) covers the common and mid-tier
-> detectors today; the [Tier 2 patched engine](../docs/roadmap.md) is scaffolded
-> to close that last gap. This is why Quark is labelled **alpha**.
+> **Depth, not deficiency.** Quark targets every layer a detector probes:
+> **Tier 1** (runtime injection + launch hardening) ships today and clears the
+> common and mid-tier tells; **Tier 0** is the engine/core layer where the few
+> tells no page-side JS can touch live (CDP presence, some timing oracles) — the
+> same layer Camoufox and BotBrowser work at, and the one Quark's own
+> [engine work](../docs/roadmap.md) is being built to. Quark is **alpha** because
+> it's young and moving fast, not because the design stops at Tier 1.

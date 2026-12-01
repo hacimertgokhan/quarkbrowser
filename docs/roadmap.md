@@ -1,6 +1,8 @@
 # Roadmap
 
-Quark ships in tiers (see [architecture.md](architecture.md)). This is the direction, not a promise.
+Quark ships in tiers (see [architecture.md](architecture.md)). Lower numbers mean *deeper*: **Tier 1** is the runtime
+layer (injection + launch hardening), **Tier 0** is the engine/core layer — closest to the metal, like Ring 0 — where
+the last tells no page-side JS can reach are handled. This is the direction, not a promise.
 
 ## 0.1 — Tier 1 foundation (current)
 
@@ -26,7 +28,7 @@ Quark ships in tiers (see [architecture.md](architecture.md)). This is the direc
 - [ ] Fingerprint presets pinned to real, current device/driver combinations.
 - [ ] Optional IP→geo resolver to auto-fill `expectedGeo` from a proxy.
 
-## 0.3+ — Tier 2 (patched engine)
+## 0.3+ — Tier 0 (patched engine)
 
 - [ ] `patches/` — Chromium C++ source patches that produce the fingerprint values at the engine
       level (no runtime JS trace).

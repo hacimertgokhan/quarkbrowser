@@ -6,10 +6,10 @@
 //! (navigator, screen, WebGL, canvas/audio noise) with what Quark advertises.
 //!
 //! **Honesty about scope.** Runtime JS injection is inherently weaker than
-//! engine-level patching (Tier 2): a sufficiently advanced detector can still
+//! engine-level patching (Tier 0): a sufficiently advanced detector can still
 //! notice that a getter is not truly native. We mitigate the obvious tells
 //! (patched `toString`, `navigator.webdriver`, descriptor shape), which defeats
-//! common and mid-tier detectors; the Tier 2 Chromium patches are what make the
+//! common and mid-tier detectors; the Tier 0 Chromium patches are what make the
 //! same values indistinguishable from a real build.
 
 use serde_json::json;
@@ -447,7 +447,7 @@ const STEALTH_TEMPLATE: &str = r#"
       };
       // Keep this conservative: only perturb the measured width/height getters.
       const dp = Object.getOwnPropertyDescriptor(Element.prototype, 'getBoundingClientRect');
-      void dp; void jitter; void patchRect; // reserved; full rect noise lands in Tier 2
+      void dp; void jitter; void patchRect; // reserved; full rect noise lands in Tier 0
     } catch (e) {}
   }
 

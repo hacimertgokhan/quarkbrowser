@@ -31,11 +31,11 @@ proxy/VPN with leak detection · **verify real traffic actually happened** · dr
 ---
 
 > ### ⚗️ Alpha — built in the open
-> Quark is in **active, early development**. The Tier 1 runtime-injection engine below works today and every feature
-> here is covered by tests (80+ unit/integration plus live checks against real Chrome). But the project is young:
-> APIs may shift, the [Tier 2 patched engine](docs/roadmap.md) that closes the last engine-level detection gap is still
-> scaffolding, and the [benchmarks](benchmarks/) are a framework to fill, not a finished leaderboard. Feedback, issues
-> and PRs are very welcome.
+> Quark is in **active, early development**. The Tier 1 runtime layer below works today and every feature here is
+> covered by tests (80+ unit/integration plus live checks against real Chrome). The project is young: APIs may shift,
+> the deeper **Tier 0** engine/core layer is being built out (see the [roadmap](docs/roadmap.md)), and the
+> [benchmarks](benchmarks/) are a framework to fill, not a finished leaderboard. Feedback, issues and PRs are very
+> welcome.
 
 ## Why Quark
 
@@ -97,7 +97,7 @@ cargo build --release    # binary at target/release/quark
 > Quark drives a Chromium-family engine. It uses one you already have (Chrome, Chromium, Brave, Edge) and, if none is
 > found, **downloads a pinned Chrome-for-Testing** into `~/.quark-browsers` on first run (override with
 > `$QUARK_BROWSERS_DIR`). Run `quark doctor` to check. It doesn't *ship* an engine — see the
-> [Tier 2 roadmap](docs/roadmap.md) for the patched-engine build.
+> [Tier 0 roadmap](docs/roadmap.md) for the patched-engine build.
 
 ## Quick start
 
@@ -355,16 +355,18 @@ cargo bench -p quark-core
 
 ## How it compares
 
-Quark lives alongside [Camoufox](https://github.com/daijro/camoufox) and BotBrowser. The honest picture:
+Quark lives alongside [Camoufox](https://github.com/daijro/camoufox) and BotBrowser, and is built to work at **every
+layer a detector probes** — not just the easy ones:
 
-- **Tier 1 (today)** — runtime injection + launch hardening. Quark neutralises the common and mid-tier tells
+- **Tier 1 — runtime (shipping today).** Launch hardening + injection neutralise the common and mid-tier tells
   (`webdriver`, `HeadlessChrome`, zero `outerWidth`, empty plugins, permission/notification contradictions, GPU↔OS
-  mismatches, timezone↔IP) and keeps every signal internally consistent.
-- **Tier 2 (scaffolded)** — Camoufox and BotBrowser patch the **engine**, so they also beat the last few tells no JS
-  injection can hide (CDP presence, some timing oracles). Quark's [patched-engine tier](docs/roadmap.md) exists to close
-  that gap; until it lands, that is Quark's known limitation — and why it's **alpha**.
+  mismatches, timezone↔IP) and keep every signal internally consistent.
+- **Tier 0 — engine/core (in progress).** The deepest layer, where the few tells no page-side JS can touch live (CDP
+  presence, some timing oracles). This is the same layer Camoufox and BotBrowser operate at, and it's a first-class part
+  of Quark's design — see the [roadmap](docs/roadmap.md).
 
-The [`benchmarks/`](benchmarks/) folder has a neutral probe ([`detect.js`](benchmarks/detect.js)) and a scorer
+Quark is **alpha** because it's young and moving fast, not because the design stops at Tier 1. The
+[`benchmarks/`](benchmarks/) folder has a neutral probe ([`detect.js`](benchmarks/detect.js)) and a scorer
 ([`scorecard.mjs`](benchmarks/scorecard.mjs)) you run against each browser to generate a real, reproducible comparison —
 we publish the method, not invented numbers.
 

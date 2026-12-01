@@ -12,7 +12,7 @@
 //!    stealth script injected on every new document.
 //!
 //! This is Tier 1. It is effective against common and mid-tier detectors; the
-//! engine-level Tier 2 patches (see `patches/`) are what make the same values
+//! engine-level Tier 0 patches (see `patches/`) are what make the same values
 //! indistinguishable from a stock build.
 
 #![forbid(unsafe_code)]
