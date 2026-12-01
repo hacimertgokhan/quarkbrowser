@@ -1,0 +1,125 @@
+{
+  "name": "desktop-linux-chrome",
+  "seed": 1002,
+  "fingerprint": {
+    "navigator": {
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "platform": "Linux x86_64",
+      "vendor": "Google Inc.",
+      "language": "de-DE",
+      "languages": [
+        "de-DE",
+        "de",
+        "en-US",
+        "en"
+      ],
+      "hardwareConcurrency": 12,
+      "deviceMemory": 16,
+      "maxTouchPoints": 0,
+      "appVersion": "5.0 (X11; Linux x86_64)",
+      "uaFullVersion": "131",
+      "uaPlatform": "Linux",
+      "uaPlatformVersion": "",
+      "uaArchitecture": "x86",
+      "uaBitness": "64",
+      "uaMobile": false,
+      "uaModel": ""
+    },
+    "screen": {
+      "width": 2560,
+      "height": 1440,
+      "availWidth": 2560,
+      "availHeight": 1400,
+      "colorDepth": 24,
+      "pixelDepth": 24,
+      "devicePixelRatio": 1.0,
+      "innerWidth": 2560,
+      "innerHeight": 1301
+    },
+    "webgl": {
+      "vendor": "Google Inc. (AMD)",
+      "renderer": "ANGLE (AMD, AMD Radeon RX 6600 Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 1.0 (OpenGL ES 2.0 Chromium)",
+      "shadingLanguageVersion": "WebGL GLSL ES 1.0 (OpenGL ES GLSL ES 1.0 Chromium)",
+      "webgpuVendor": "amd",
+      "webgpuArchitecture": "rdna2"
+    },
+    "hardware": {
+      "cpuCores": 12,
+      "memoryGb": 16,
+      "gpuVendor": "ATI Technologies Inc."
+    },
+    "fonts": [
+      "DejaVu Sans",
+      "DejaVu Serif",
+      "Liberation Sans",
+      "Liberation Serif",
+      "Noto Sans",
+      "Ubuntu",
+      "Cantarell"
+    ],
+    "canvas": {
+      "mode": "noise",
+      "seed": 3475532043713984648
+    },
+    "audio": {
+      "mode": "noise",
+      "seed": 5517780717877509480
+    }
+  },
+  "geo": {
+    "timezone": "Europe/Berlin",
+    "locale": "de-DE",
+    "languages": [
+      "de-DE",
+      "de",
+      "en-US",
+      "en"
+    ],
+    "latitude": 50.1109,
+    "longitude": 8.6821,
+    "accuracy": 50.0,
+    "country": "DE"
+  },
+  "behavior": {
+    "typingWpm": {
+      "min": 45,
+      "max": 95
+    },
+    "keyJitterMs": {
+      "min": 12,
+      "max": 140
+    },
+    "mouseSpeedPxS": {
+      "min": 600,
+      "max": 1600
+    },
+    "mouseOvershoot": 0.12,
+    "scrollStepPx": {
+      "min": 80,
+      "max": 260
+    },
+    "dwellMs": {
+      "min": 120,
+      "max": 900
+    },
+    "reactionMs": {
+      "min": 180,
+      "max": 520
+    }
+  },
+  "network": {
+    "webrtc": "disable-non-proxied-udp",
+    "ipVersion": "dual",
+    "blockResourceTypes": [],
+    "offline": false
+  },
+  "security": {
+    "isolateProfile": true,
+    "disableTelemetry": true,
+    "disableBackgroundNetworking": true,
+    "blockWebrtcLeak": true,
+    "stripAutomationFlags": true,
+    "noCrashReporter": true
+  }
+}

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security report
+    url: https://github.com/hacimertgokhan/quarkbrowser/security/advisories/new
+    about: Please report vulnerabilities privately, not as public issues.
+  - name: Responsible use
+    url: https://github.com/hacimertgokhan/quarkbrowser/blob/main/SECURITY.md
+    about: Read before using Quark — intended-use and scope.

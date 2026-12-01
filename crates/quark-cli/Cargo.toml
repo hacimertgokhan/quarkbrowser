@@ -1,0 +1,21 @@
+[package]
+name = "quark-cli"
+description = "Quark Browser command-line interface: generate and validate profiles, launch hardened browsers, and bridge to Meridian for automation."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "quark"
+path = "src/main.rs"
+
+[dependencies]
+quark-core = { path = "../quark-core" }
+quark-launch = { path = "../quark-launch" }
+clap = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+base64 = { workspace = true }

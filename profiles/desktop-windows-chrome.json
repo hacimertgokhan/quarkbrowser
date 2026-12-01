@@ -1,0 +1,124 @@
+{
+  "name": "desktop-windows-chrome",
+  "seed": 1001,
+  "fingerprint": {
+    "navigator": {
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36",
+      "platform": "Win32",
+      "vendor": "Google Inc.",
+      "language": "en-US",
+      "languages": [
+        "en-US",
+        "en"
+      ],
+      "hardwareConcurrency": 16,
+      "deviceMemory": 16,
+      "maxTouchPoints": 0,
+      "appVersion": "5.0 (Windows NT 10.0; Win64; x64)",
+      "uaFullVersion": "132",
+      "uaPlatform": "Windows",
+      "uaPlatformVersion": "15.0.0",
+      "uaArchitecture": "x86",
+      "uaBitness": "64",
+      "uaMobile": false,
+      "uaModel": ""
+    },
+    "screen": {
+      "width": 1536,
+      "height": 864,
+      "availWidth": 1536,
+      "availHeight": 824,
+      "colorDepth": 24,
+      "pixelDepth": 24,
+      "devicePixelRatio": 1.25,
+      "innerWidth": 1536,
+      "innerHeight": 725
+    },
+    "webgl": {
+      "vendor": "Google Inc. (Intel)",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 1.0 (OpenGL ES 2.0 Chromium)",
+      "shadingLanguageVersion": "WebGL GLSL ES 1.0 (OpenGL ES GLSL ES 1.0 Chromium)",
+      "webgpuVendor": "intel",
+      "webgpuArchitecture": "gen-12lp"
+    },
+    "hardware": {
+      "cpuCores": 16,
+      "memoryGb": 16,
+      "gpuVendor": "Intel Inc."
+    },
+    "fonts": [
+      "Arial",
+      "Calibri",
+      "Cambria",
+      "Consolas",
+      "Courier New",
+      "Georgia",
+      "Segoe UI",
+      "Tahoma",
+      "Times New Roman",
+      "Verdana"
+    ],
+    "canvas": {
+      "mode": "noise",
+      "seed": 4090658311602229214
+    },
+    "audio": {
+      "mode": "noise",
+      "seed": 15091286744625410029
+    }
+  },
+  "geo": {
+    "timezone": "America/New_York",
+    "locale": "en-US",
+    "languages": [
+      "en-US",
+      "en"
+    ],
+    "latitude": 40.7128,
+    "longitude": -74.006,
+    "accuracy": 50.0,
+    "country": "US"
+  },
+  "behavior": {
+    "typingWpm": {
+      "min": 45,
+      "max": 95
+    },
+    "keyJitterMs": {
+      "min": 12,
+      "max": 140
+    },
+    "mouseSpeedPxS": {
+      "min": 600,
+      "max": 1600
+    },
+    "mouseOvershoot": 0.12,
+    "scrollStepPx": {
+      "min": 80,
+      "max": 260
+    },
+    "dwellMs": {
+      "min": 120,
+      "max": 900
+    },
+    "reactionMs": {
+      "min": 180,
+      "max": 520
+    }
+  },
+  "network": {
+    "webrtc": "disable-non-proxied-udp",
+    "ipVersion": "v4",
+    "blockResourceTypes": [],
+    "offline": false
+  },
+  "security": {
+    "isolateProfile": true,
+    "disableTelemetry": true,
+    "disableBackgroundNetworking": true,
+    "blockWebrtcLeak": true,
+    "stripAutomationFlags": true,
+    "noCrashReporter": true
+  }
+}

@@ -1,0 +1,15 @@
+[package]
+name = "quark-launch"
+description = "Quark Browser launcher: finds a Chromium-family browser, launches it hardened and de-Googled, and applies the profile's fingerprint/geo/network overrides over CDP."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+quark-core = { path = "../quark-core" }
+quark-cdp = { path = "../quark-cdp" }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

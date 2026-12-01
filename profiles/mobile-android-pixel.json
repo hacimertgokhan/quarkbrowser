@@ -1,0 +1,118 @@
+{
+  "name": "mobile-android-pixel",
+  "seed": 1003,
+  "fingerprint": {
+    "navigator": {
+      "userAgent": "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36",
+      "platform": "Linux armv8l",
+      "vendor": "Google Inc.",
+      "language": "en-GB",
+      "languages": [
+        "en-GB",
+        "en"
+      ],
+      "hardwareConcurrency": 6,
+      "deviceMemory": 4,
+      "maxTouchPoints": 5,
+      "appVersion": "5.0 (Linux; Android 14)",
+      "uaFullVersion": "129",
+      "uaPlatform": "Android",
+      "uaPlatformVersion": "14.0.0",
+      "uaArchitecture": "arm",
+      "uaBitness": "64",
+      "uaMobile": true,
+      "uaModel": "Pixel 7"
+    },
+    "screen": {
+      "width": 393,
+      "height": 873,
+      "availWidth": 393,
+      "availHeight": 873,
+      "colorDepth": 24,
+      "pixelDepth": 24,
+      "devicePixelRatio": 2.75,
+      "innerWidth": 393,
+      "innerHeight": 783
+    },
+    "webgl": {
+      "vendor": "Google Inc. (Qualcomm)",
+      "renderer": "ANGLE (Qualcomm, Adreno (TM) 730, OpenGL ES 3.2)",
+      "version": "WebGL 1.0 (OpenGL ES 2.0 Chromium)",
+      "shadingLanguageVersion": "WebGL GLSL ES 1.0 (OpenGL ES GLSL ES 1.0 Chromium)",
+      "webgpuVendor": "qualcomm",
+      "webgpuArchitecture": "adreno-7xx"
+    },
+    "hardware": {
+      "cpuCores": 6,
+      "memoryGb": 4,
+      "gpuVendor": "Qualcomm"
+    },
+    "fonts": [
+      "Roboto",
+      "Noto Sans",
+      "Noto Serif",
+      "Droid Sans"
+    ],
+    "canvas": {
+      "mode": "noise",
+      "seed": 7338915801606253777
+    },
+    "audio": {
+      "mode": "noise",
+      "seed": 14874421937063356804
+    }
+  },
+  "geo": {
+    "timezone": "Europe/London",
+    "locale": "en-GB",
+    "languages": [
+      "en-GB",
+      "en"
+    ],
+    "latitude": 51.5074,
+    "longitude": -0.1278,
+    "accuracy": 50.0,
+    "country": "GB"
+  },
+  "behavior": {
+    "typingWpm": {
+      "min": 45,
+      "max": 95
+    },
+    "keyJitterMs": {
+      "min": 12,
+      "max": 140
+    },
+    "mouseSpeedPxS": {
+      "min": 600,
+      "max": 1600
+    },
+    "mouseOvershoot": 0.12,
+    "scrollStepPx": {
+      "min": 80,
+      "max": 260
+    },
+    "dwellMs": {
+      "min": 120,
+      "max": 900
+    },
+    "reactionMs": {
+      "min": 180,
+      "max": 520
+    }
+  },
+  "network": {
+    "webrtc": "disable-non-proxied-udp",
+    "ipVersion": "dual",
+    "blockResourceTypes": [],
+    "offline": false
+  },
+  "security": {
+    "isolateProfile": true,
+    "disableTelemetry": true,
+    "disableBackgroundNetworking": true,
+    "blockWebrtcLeak": true,
+    "stripAutomationFlags": true,
+    "noCrashReporter": true
+  }
+}

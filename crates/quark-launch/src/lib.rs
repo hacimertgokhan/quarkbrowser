@@ -1,0 +1,651 @@
+//! Launches a Chromium-family browser as a hardened, de-Googled Quark instance
+//! and applies a [`Profile`]'s identity over CDP.
+//!
+//! Two layers of defence:
+//!
+//! 1. **Launch flags** — strip automation signals, silence Google's background
+//!    integrations (variations/UMA/Safe-Browsing reporting/translate/optimization
+//!    guide/domain reliability/…), block WebRTC local-IP leaks, set the UA,
+//!    language, window size and proxy *before* the first byte of navigation.
+//! 2. **CDP overrides** — user-agent + Client-Hints metadata, device metrics,
+//!    timezone, locale, geolocation, touch emulation, network throttling, and the
+//!    stealth script injected on every new document.
+//!
+//! This is Tier 1. It is effective against common and mid-tier detectors; the
+//! engine-level Tier 2 patches (see `patches/`) are what make the same values
+//! indistinguishable from a stock build.
+
+#![forbid(unsafe_code)]
+// LaunchError wraps CdpError (which embeds tungstenite::Error); see quark-cdp.
+#![allow(clippy::result_large_err)]
+
+use std::io::{BufRead, BufReader};
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
+
+use quark_cdp::CdpClient;
+use quark_core::network::WebRtcPolicy;
+use quark_core::{spoof, Profile};
+use serde_json::{json, Value};
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum LaunchError {
+    #[error(
+        "no Chromium-family browser found; set executable explicitly or install Chrome/Chromium"
+    )]
+    BrowserNotFound,
+    #[error("I/O error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("CDP error: {0}")]
+    Cdp(#[from] quark_cdp::CdpError),
+    #[error("timed out waiting for the DevTools endpoint on port {0}")]
+    CdpTimeout(u16),
+}
+
+pub type Result<T> = std::result::Result<T, LaunchError>;
+
+/// Options independent of the profile.
+#[derive(Clone, Debug, Default)]
+pub struct LaunchOptions {
+    /// Explicit browser binary; otherwise auto-detected.
+    pub executable: Option<PathBuf>,
+    /// Run without a visible window. (Screen automation needs a visible window.)
+    pub headless: bool,
+    /// Remote debugging port; 0 = pick a free one.
+    pub port: u16,
+    /// Keep the user-data directory after the browser exits.
+    pub keep_user_data: bool,
+    /// Explicit user-data directory; otherwise a fresh temporary one.
+    pub user_data_dir: Option<PathBuf>,
+    /// Extra raw browser flags appended before the start URL (e.g.
+    /// `--no-sandbox` in a container, or `--disable-gpu` on a headless CI box).
+    pub extra_args: Vec<String>,
+}
+
+/// The public IP addresses a running browser actually exits from.
+#[derive(Clone, Debug, Default)]
+pub struct IpReport {
+    pub ipv4: Option<String>,
+    pub ipv6: Option<String>,
+}
+
+impl IpReport {
+    /// True when both stacks resolved to an address — the dual-stack situation
+    /// where IPv4-only and IPv6-capable sites can see two different exits.
+    pub fn is_dual_stack(&self) -> bool {
+        self.ipv4.is_some() && self.ipv6.is_some()
+    }
+}
+
+/// A running Quark instance plus its control channel.
+pub struct LaunchedBrowser {
+    pub pid: u32,
+    pub port: u16,
+    pub ws_endpoint: String,
+    pub user_data_dir: PathBuf,
+    pub warnings: Vec<String>,
+    page_session: String,
+    keep_user_data: bool,
+    child: Child,
+    cdp: CdpClient,
+}
+
+impl LaunchedBrowser {
+    /// Launch the browser for `profile` and apply all overrides.
+    pub fn launch(profile: &Profile, opts: &LaunchOptions) -> Result<Self> {
+        let exe = match &opts.executable {
+            Some(p) => p.clone(),
+            None => find_browser().ok_or(LaunchError::BrowserNotFound)?,
+        };
+
+        let user_data_dir = match &opts.user_data_dir {
+            Some(p) => p.clone(),
+            None => fresh_user_data_dir(&profile.name)?,
+        };
+        std::fs::create_dir_all(&user_data_dir)?;
+
+        let port = if opts.port != 0 {
+            opts.port
+        } else {
+            free_port()?
+        };
+        let args = build_args(profile, opts, &user_data_dir, port);
+
+        let child = Command::new(&exe)
+            .args(&args)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()?;
+        let pid = child.id();
+
+        let (ws_endpoint, mut cdp) = connect_cdp("127.0.0.1", port, Duration::from_secs(20))?;
+        let page_session = cdp.attach_first_page()?;
+
+        let mut browser = Self {
+            pid,
+            port,
+            ws_endpoint,
+            user_data_dir,
+            warnings: Vec::new(),
+            page_session,
+            keep_user_data: opts.keep_user_data,
+            child,
+            cdp,
+        };
+        browser.apply_overrides(profile)?;
+        Ok(browser)
+    }
+
+    // ----- runtime controls (easy knobs for automation) -------------------
+
+    /// Navigate the page to a URL.
+    pub fn navigate(&mut self, url: &str) -> Result<()> {
+        let s = self.page_session.clone();
+        self.cdp
+            .send("Page.navigate", json!({ "url": url }), Some(&s))?;
+        Ok(())
+    }
+
+    /// Evaluate an expression in the page and return its value (awaits promises).
+    pub fn evaluate(&mut self, expression: &str) -> Result<Value> {
+        let s = self.page_session.clone();
+        let res = self.cdp.send(
+            "Runtime.evaluate",
+            json!({ "expression": expression, "returnByValue": true, "awaitPromise": true }),
+            Some(&s),
+        )?;
+        Ok(res.pointer("/result/value").cloned().unwrap_or(Value::Null))
+    }
+
+    /// Toggle offline mode.
+    pub fn set_offline(&mut self, offline: bool) -> Result<()> {
+        let s = self.page_session.clone();
+        self.cdp.send(
+            "Network.emulateNetworkConditions",
+            json!({ "offline": offline, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1 }),
+            Some(&s),
+        )?;
+        Ok(())
+    }
+
+    /// Block URLs matching the given patterns (e.g. `["*://*/*.png"]`).
+    pub fn block_urls(&mut self, patterns: &[String]) -> Result<()> {
+        let s = self.page_session.clone();
+        self.cdp.send(
+            "Network.setBlockedURLs",
+            json!({ "urls": patterns }),
+            Some(&s),
+        )?;
+        Ok(())
+    }
+
+    /// Override geolocation live.
+    pub fn set_geolocation(&mut self, geo: &quark_core::Geo) -> Result<()> {
+        let s = self.page_session.clone();
+        self.cdp.send(
+            "Emulation.setGeolocationOverride",
+            json!({ "latitude": geo.latitude, "longitude": geo.longitude, "accuracy": geo.accuracy }),
+            Some(&s),
+        )?;
+        Ok(())
+    }
+
+    /// Get all cookies (browser-wide).
+    pub fn get_cookies(&mut self) -> Result<Value> {
+        let s = self.page_session.clone();
+        let r = self
+            .cdp
+            .send("Network.getAllCookies", json!({}), Some(&s))?;
+        Ok(r.get("cookies").cloned().unwrap_or(Value::Array(vec![])))
+    }
+
+    /// Set cookies (CDP `Network.Cookie` array).
+    pub fn set_cookies(&mut self, cookies: Value) -> Result<()> {
+        let s = self.page_session.clone();
+        self.cdp.send(
+            "Network.setCookies",
+            json!({ "cookies": cookies }),
+            Some(&s),
+        )?;
+        Ok(())
+    }
+
+    /// Clear all cookies.
+    pub fn clear_cookies(&mut self) -> Result<()> {
+        let s = self.page_session.clone();
+        self.cdp
+            .send("Network.clearBrowserCookies", json!({}), Some(&s))?;
+        Ok(())
+    }
+
+    /// Capture a PNG screenshot of the current page, returned as base64.
+    pub fn screenshot_base64(&mut self) -> Result<String> {
+        let s = self.page_session.clone();
+        let r = self.cdp.send(
+            "Page.captureScreenshot",
+            json!({ "format": "png", "captureBeyondViewport": true }),
+            Some(&s),
+        )?;
+        Ok(r.get("data")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string())
+    }
+
+    /// Capture a PNG clipped to `#card` if present, else the body content box —
+    /// avoids empty space and device-pixel-ratio scaling surprises.
+    pub fn screenshot_content_base64(&mut self) -> Result<String> {
+        let rect = self.evaluate(
+            r#"(() => { const el = document.getElementById('card') || document.body;
+                const r = el.getBoundingClientRect();
+                return { x: Math.floor(r.x), y: Math.floor(r.y),
+                         w: Math.ceil(r.width), h: Math.ceil(r.height) }; })()"#,
+        )?;
+        let get = |k: &str, d: f64| rect.get(k).and_then(Value::as_f64).unwrap_or(d);
+        let s = self.page_session.clone();
+        let r = self.cdp.send(
+            "Page.captureScreenshot",
+            json!({
+                "format": "png",
+                "captureBeyondViewport": true,
+                "clip": { "x": get("x", 0.0), "y": get("y", 0.0), "width": get("w", 1000.0), "height": get("h", 700.0), "scale": 1 }
+            }),
+            Some(&s),
+        )?;
+        Ok(r.get("data")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string())
+    }
+
+    /// Poll `document.readyState` until complete (or the attempt budget runs out).
+    pub fn wait_until_loaded(&mut self, attempts: u32) {
+        for _ in 0..attempts {
+            if let Ok(v) = self.evaluate("document.readyState") {
+                if v.as_str() == Some("complete") {
+                    return;
+                }
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    /// Live leak check: read the public IPv4 and IPv6 the browser actually exits
+    /// from, by fetching IPv4-only and IPv6-only echo endpoints from the page.
+    pub fn detect_public_ips(&mut self) -> Result<IpReport> {
+        let expr = r#"(async () => {
+            const get = async (u) => { try {
+                const r = await fetch(u, { cache: 'no-store' });
+                return r.ok ? (await r.text()).trim() : null;
+            } catch (e) { return null; } };
+            const [v4, v6] = await Promise.all([
+                get('https://api4.ipify.org'),
+                get('https://api6.ipify.org'),
+            ]);
+            return { v4, v6 };
+        })()"#;
+        let v = self.evaluate(expr)?;
+        Ok(IpReport {
+            ipv4: v
+                .get("v4")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string),
+            ipv6: v
+                .get("v6")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string),
+        })
+    }
+
+    /// Mutable access to the CDP client for further commands.
+    pub fn cdp(&mut self) -> &mut CdpClient {
+        &mut self.cdp
+    }
+
+    /// A descriptor other tools (e.g. the Meridian bridge) can consume.
+    pub fn endpoint_json(&self) -> Value {
+        json!({
+            "wsEndpoint": self.ws_endpoint,
+            "host": "127.0.0.1",
+            "port": self.port,
+            "pid": self.pid,
+            "userDataDir": self.user_data_dir.to_string_lossy(),
+        })
+    }
+
+    /// Apply UA/Client-Hints, device metrics, timezone, locale, geolocation,
+    /// touch, throttling and the stealth script. Per-command failures are
+    /// recorded in `warnings` rather than aborting the launch.
+    fn apply_overrides(&mut self, profile: &Profile) -> Result<()> {
+        let session = self.page_session.clone();
+        let s = Some(session.as_str());
+        let fp = &profile.fingerprint;
+        let n = &fp.navigator;
+
+        self.soft("Page.enable", json!({}), s);
+        self.soft("Network.enable", json!({}), s);
+
+        // User-Agent + full Client-Hints metadata.
+        let brands = json!([
+            { "brand": "Chromium", "version": n.ua_full_version },
+            { "brand": "Google Chrome", "version": n.ua_full_version },
+            { "brand": "Not?A_Brand", "version": "99" }
+        ]);
+        let accept = n.languages.join(",");
+        self.soft(
+            "Network.setUserAgentOverride",
+            json!({
+                "userAgent": n.user_agent,
+                "acceptLanguage": accept,
+                "platform": n.platform,
+                "userAgentMetadata": {
+                    "brands": brands,
+                    "fullVersion": format!("{}.0.0.0", n.ua_full_version),
+                    "fullVersionList": [
+                        { "brand": "Chromium", "version": format!("{}.0.0.0", n.ua_full_version) },
+                        { "brand": "Google Chrome", "version": format!("{}.0.0.0", n.ua_full_version) }
+                    ],
+                    "platform": n.ua_platform,
+                    "platformVersion": n.ua_platform_version,
+                    "architecture": n.ua_architecture,
+                    "model": n.ua_model,
+                    "mobile": n.ua_mobile,
+                    "bitness": n.ua_bitness,
+                    "wow64": false
+                }
+            }),
+            s,
+        );
+
+        // Device metrics (viewport + DPR + mobile flag).
+        self.soft(
+            "Emulation.setDeviceMetricsOverride",
+            json!({
+                "width": fp.screen.inner_width,
+                "height": fp.screen.inner_height,
+                "deviceScaleFactor": fp.screen.device_pixel_ratio,
+                "mobile": n.ua_mobile,
+                "screenWidth": fp.screen.width,
+                "screenHeight": fp.screen.height
+            }),
+            s,
+        );
+
+        self.soft(
+            "Emulation.setTimezoneOverride",
+            json!({ "timezoneId": profile.geo.timezone }),
+            s,
+        );
+        self.soft(
+            "Emulation.setLocaleOverride",
+            json!({ "locale": profile.geo.locale }),
+            s,
+        );
+        self.soft(
+            "Emulation.setGeolocationOverride",
+            json!({
+                "latitude": profile.geo.latitude,
+                "longitude": profile.geo.longitude,
+                "accuracy": profile.geo.accuracy
+            }),
+            s,
+        );
+        self.soft(
+            "Emulation.setTouchEmulationEnabled",
+            json!({ "enabled": n.ua_mobile, "maxTouchPoints": n.max_touch_points.max(1) }),
+            s,
+        );
+
+        // Network shaping.
+        if profile.network.offline {
+            self.soft(
+                "Network.emulateNetworkConditions",
+                json!({ "offline": true, "latency": 0, "downloadThroughput": 0, "uploadThroughput": 0 }),
+                s,
+            );
+        } else if let Some(t) = profile.network.throttle {
+            self.soft(
+                "Network.emulateNetworkConditions",
+                json!({
+                    "offline": false,
+                    "latency": t.latency_ms,
+                    "downloadThroughput": t.download_bps,
+                    "uploadThroughput": t.upload_bps
+                }),
+                s,
+            );
+        }
+
+        // The stealth bundle, on every new document.
+        let script = spoof::render(fp, &profile.geo);
+        self.soft(
+            "Page.addScriptToEvaluateOnNewDocument",
+            json!({ "source": script }),
+            s,
+        );
+
+        Ok(())
+    }
+
+    /// Send a command, demoting any error to a warning.
+    fn soft(&mut self, method: &str, params: Value, session: Option<&str>) {
+        if let Err(e) = self.cdp.send(method, params, session) {
+            self.warnings.push(format!("{method}: {e}"));
+        }
+    }
+
+    /// Terminate the browser (and remove its user-data dir unless kept).
+    pub fn kill(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        if !self.keep_user_data {
+            let _ = std::fs::remove_dir_all(&self.user_data_dir);
+        }
+    }
+}
+
+impl Drop for LaunchedBrowser {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        if !self.keep_user_data {
+            let _ = std::fs::remove_dir_all(&self.user_data_dir);
+        }
+    }
+}
+
+/// Build the full Chromium command line for a profile.
+pub fn build_args(
+    profile: &Profile,
+    opts: &LaunchOptions,
+    user_data_dir: &Path,
+    port: u16,
+) -> Vec<String> {
+    let fp = &profile.fingerprint;
+    let n = &fp.navigator;
+    let sec = &profile.security;
+    let mut a: Vec<String> = Vec::new();
+
+    a.push(format!("--user-data-dir={}", user_data_dir.display()));
+    a.push(format!("--remote-debugging-port={port}"));
+    a.push("--remote-allow-origins=*".into());
+    a.push("--no-first-run".into());
+    a.push("--no-default-browser-check".into());
+    a.push("--no-service-autorun".into());
+    a.push("--password-store=basic".into());
+    a.push("--use-mock-keychain".into());
+    a.push(format!(
+        "--window-size={},{}",
+        fp.screen.inner_width, fp.screen.inner_height
+    ));
+    a.push(format!("--user-agent={}", n.user_agent));
+    a.push(format!("--lang={}", profile.geo.locale));
+    a.push(format!("--accept-lang={}", n.languages.join(",")));
+
+    if sec.strip_automation_flags {
+        // The single most important anti-bot flag: hide the automation switch.
+        a.push("--disable-blink-features=AutomationControlled".into());
+    }
+
+    // De-Google: silence Google's background integrations and phone-home paths.
+    let mut disabled_features = vec![
+        "Translate",
+        "TranslateUI",
+        "OptimizationHints",
+        "OptimizationGuideModelDownloading",
+        "InterestFeedContentSuggestions",
+        "MediaRouter",
+        "DialMediaRouteProvider",
+        "AutofillServerCommunication",
+        "CalculateNativeWinOcclusion",
+        "CertificateTransparencyComponentUpdater",
+        "DestroyProfileOnBrowserClose",
+        "GlobalMediaControls",
+        "ChromeWhatsNewUI",
+        "PrivacySandboxSettings4",
+    ];
+
+    if sec.disable_telemetry {
+        a.push("--disable-sync".into());
+        a.push("--disable-domain-reliability".into());
+        a.push("--metrics-recording-only".into());
+        a.push("--no-pings".into());
+        a.push("--disable-component-update".into());
+        a.push("--disable-client-side-phishing-detection".into());
+        a.push("--safebrowsing-disable-auto-update".into());
+    }
+    if sec.disable_background_networking {
+        a.push("--disable-background-networking".into());
+        a.push("--disable-background-timer-throttling".into());
+        a.push("--disable-backgrounding-occluded-windows".into());
+        a.push("--disable-renderer-backgrounding".into());
+    }
+    if sec.no_crash_reporter {
+        a.push("--disable-breakpad".into());
+        a.push("--disable-crash-reporter".into());
+        disabled_features.push("Crashpad");
+    }
+
+    a.push(format!(
+        "--disable-features={}",
+        disabled_features.join(",")
+    ));
+
+    // Proxy.
+    if let Some(proxy) = &profile.proxy {
+        a.push(format!("--proxy-server={}", proxy.server_arg()));
+        // Do not bypass anything implicitly; route all through the proxy.
+        a.push("--proxy-bypass-list=<-loopback>".into());
+    }
+
+    // WebRTC local-IP leak protection.
+    if sec.block_webrtc_leak {
+        if let Some(flag) = profile.network.webrtc.ip_handling_flag() {
+            a.push(format!("--force-webrtc-ip-handling-policy={flag}"));
+        }
+        if matches!(profile.network.webrtc, WebRtcPolicy::DisableAll) {
+            a.push("--disable-webrtc".into());
+        }
+    }
+
+    if opts.headless {
+        a.push("--headless=new".into());
+    }
+
+    // Caller-supplied raw flags (e.g. --no-sandbox in a container).
+    a.extend(opts.extra_args.iter().cloned());
+
+    // Start URL last.
+    let url = profile
+        .start_url
+        .clone()
+        .unwrap_or_else(|| "about:blank".into());
+    a.push(url);
+    a
+}
+
+/// Find a Chromium-family browser binary.
+pub fn find_browser() -> Option<PathBuf> {
+    // 1) PATH lookup by common names.
+    const NAMES: &[&str] = &[
+        "google-chrome",
+        "google-chrome-stable",
+        "chromium",
+        "chromium-browser",
+        "brave-browser",
+        "microsoft-edge",
+        "chrome",
+    ];
+    if let Ok(path) = std::env::var("PATH") {
+        for dir in std::env::split_paths(&path) {
+            for name in NAMES {
+                let candidate = dir.join(name);
+                if candidate.is_file() {
+                    return Some(candidate);
+                }
+            }
+        }
+    }
+    // 2) Well-known absolute locations (macOS / Windows / Linux).
+    const ABSOLUTE: &[&str] = &[
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+        "C:/Program Files/Google/Chrome/Application/chrome.exe",
+        "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+        "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+        "/snap/bin/chromium",
+    ];
+    ABSOLUTE.iter().map(PathBuf::from).find(|p| p.is_file())
+}
+
+fn free_port() -> Result<u16> {
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    Ok(listener.local_addr()?.port())
+}
+
+fn fresh_user_data_dir(name: &str) -> Result<PathBuf> {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let safe: String = name
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == '-')
+        .collect();
+    let dir = std::env::temp_dir().join(format!("quark-{safe}-{nanos}"));
+    Ok(dir)
+}
+
+fn connect_cdp(host: &str, port: u16, timeout: Duration) -> Result<(String, CdpClient)> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        match quark_cdp::browser_ws_url(host, port) {
+            Ok(url) => match CdpClient::connect_url(&url) {
+                Ok(client) => return Ok((url, client)),
+                Err(_) if Instant::now() < deadline => {}
+                Err(e) => return Err(e.into()),
+            },
+            Err(_) if Instant::now() < deadline => {}
+            Err(_) => return Err(LaunchError::CdpTimeout(port)),
+        }
+        std::thread::sleep(Duration::from_millis(150));
+        if Instant::now() >= deadline {
+            return Err(LaunchError::CdpTimeout(port));
+        }
+    }
+}
+
+/// Fallback: read `DevToolsActivePort` from a user-data dir (first line = port).
+pub fn read_devtools_port(user_data_dir: &Path) -> Option<u16> {
+    let file = std::fs::File::open(user_data_dir.join("DevToolsActivePort")).ok()?;
+    let mut reader = BufReader::new(file);
+    let mut first = String::new();
+    reader.read_line(&mut first).ok()?;
+    first.trim().parse().ok()
+}

@@ -1,0 +1,22 @@
+[package]
+name = "quark-core"
+description = "Quark Browser core: fingerprint model, device profiles, timezone/IP consistency, humanized behaviour, network policy and stealth-script generation."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+rand = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+criterion = "0.5"
+
+[[bench]]
+name = "core_benches"
+harness = false

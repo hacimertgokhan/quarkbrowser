@@ -1,0 +1,29 @@
+# Rust
+/target
+**/target
+Cargo.lock.bak
+*.pdb
+
+# Chromium build (Tier 2) — never commit the engine tree or depot_tools
+/build/chromium/src
+/build/depot_tools
+/build/out
+
+# Profiles carrying real secrets (proxy credentials, cookies, sessions)
+*.local.json
+/profiles/*.secret.json
+/.quark
+user-data-*/
+*.cookies.json
+
+# Node / TypeScript SDK
+node_modules
+dist
+*.tsbuildinfo
+
+# Editor / OS
+.idea
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+*.swp
