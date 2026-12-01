@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quark session demo</title>
+<style>
+  :root { color-scheme: dark; }
+  * { margin: 0; box-sizing: border-box; }
+  body { font: 15px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: #0d1117; color: #e6edf3; }
+  #card { width: 960px; padding: 34px 40px 38px; background: radial-gradient(1200px 600px at 20% -10%, #1b2330, #0d1117 70%); }
+  .head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .logo { width: 38px; height: 38px; border-radius: 9px; background: linear-gradient(135deg, #6ea8fe, #7b61ff); display: grid; place-items: center; font-weight: 700; color: #0d1117; font-size: 20px; }
+  h1 { font-size: 22px; letter-spacing: .3px; }
+  .sub { color: #8b949e; margin: 4px 0 24px; }
+  .pill { display:inline-block; padding:2px 9px; border:1px solid #30363d; border-radius:999px; color:#8b949e; font-size:12px; }
+  .runs { display:grid; grid-template-columns: 1fr 44px 1fr; align-items:center; gap:0 14px; margin: 6px 0 22px; }
+  .run { border:1px solid #30363d; border-radius:12px; padding:16px 18px; background:#0f141b; }
+  .run h2 { font-size:13px; color:#8b949e; font-weight:600; letter-spacing:.4px; text-transform:uppercase; margin-bottom:10px; }
+  .row { display:flex; justify-content:space-between; gap:12px; padding:3px 0; }
+  .k { color:#8b949e; } .v { color:#e6edf3; }
+  .arrow { text-align:center; color:#7b61ff; font-size:26px; }
+  .arrow small { display:block; color:#6e7681; font-size:10px; letter-spacing:.5px; }
+  .ok { color:#3fb950; font-weight:600; }
+  .mono { color:#6ea8fe; }
+  .verdict { display:flex; gap:10px; align-items:center; border:1px solid #1f6f3f; background:#0e1a12; border-radius:12px; padding:14px 18px; }
+  .verdict .big { color:#3fb950; font-weight:700; font-size:15px; }
+  .foot { margin-top: 22px; color:#6e7681; font-size:12px; }
+</style>
+</head>
+<body>
+  <div id="card">
+    <div class="head">
+      <div class="logo">Q</div>
+      <div>
+        <h1>Quark Browser — durable session</h1>
+        <span class="pill">stay logged in · one device across restarts</span>
+      </div>
+    </div>
+    <p class="sub">A login captured in one run is restored in the next — with every cookie attribute intact, under the <em>same</em> device identity.</p>
+
+    <div class="runs">
+      <div class="run">
+        <h2>Run #1 — sign in &amp; save</h2>
+        <div class="row"><span class="k">device</span><span class="v mono">9c0a73ac894aec89</span></div>
+        <div class="row"><span class="k">Google login</span><span class="v ok">LIVE</span></div>
+        <div class="row"><span class="k">anchor cookies</span><span class="v">SID · __Secure-1PSID · __Secure-1PSIDTS</span></div>
+        <div class="row"><span class="k">saved →</span><span class="v">session.json (3 cookies)</span></div>
+      </div>
+      <div class="arrow">⟳<small>RESTART</small></div>
+      <div class="run">
+        <h2>Run #2 — fresh browser</h2>
+        <div class="row"><span class="k">device</span><span class="v mono">9c0a73ac894aec89</span></div>
+        <div class="row"><span class="k">device match</span><span class="v ok">OK — same identity</span></div>
+        <div class="row"><span class="k">restored ←</span><span class="v">3 cookie(s)</span></div>
+        <div class="row"><span class="k">Google login</span><span class="v ok">LIVE</span></div>
+      </div>
+    </div>
+
+    <div class="verdict">
+      <span class="big">✓ Still signed in.</span>
+      <span class="k">Same device digest both runs — Google sees one machine, not two, so no re-challenge.</span>
+    </div>
+
+    <p class="foot">Secure / HttpOnly / SameSite / __Secure- prefix / CHIPS partition keys all preserved on round-trip · rotating __Secure-1PSIDTS re-saved each run · verified live against Chrome 158 in <code>tests/session.rs</code>.</p>
+  </div>
+</body>
+</html>

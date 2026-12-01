@@ -540,7 +540,7 @@ dependencies = [
 
 [[package]]
 name = "quark-cdp"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde_json",
  "thiserror",
@@ -549,7 +549,7 @@ dependencies = [
 
 [[package]]
 name = "quark-cli"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "base64",
@@ -562,7 +562,7 @@ dependencies = [
 
 [[package]]
 name = "quark-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "criterion",
  "rand",
@@ -573,7 +573,7 @@ dependencies = [
 
 [[package]]
 name = "quark-launch"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "quark-cdp",
  "quark-core",

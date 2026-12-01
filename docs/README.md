@@ -3,6 +3,7 @@
 - [Getting Started](getting-started.md) — install, generate a profile, launch.
 - [Architecture](architecture.md) — the two-tier design and why it's honest.
 - [Fingerprinting](fingerprinting.md) — the identity model, consistency rules, and what each surface does.
+- [Durable sessions](sessions.md) — stay logged in across restarts as one device (cookies + device identity).
 - [Meridian integration](meridian.md) — driving a Quark instance with screen-native automation.
 - [Roadmap](roadmap.md) — what's next, including the Tier 2 patched engine.
 

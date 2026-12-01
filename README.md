@@ -13,7 +13,8 @@
 **A high-performance, low-footprint anti-detect browser framework — written in Rust.**
 
 Consistent, configurable fingerprints sites can't tell from a real device · timezone matched to the exit IP ·
-humanized mouse **and** keyboard · proxy/VPN with leak detection · drive it with [Meridian](https://github.com/hacimertgokhan/meridian).
+humanized mouse **and** keyboard · durable sessions that stay logged in as one device · proxy/VPN with leak detection ·
+drive it with [Meridian](https://github.com/hacimertgokhan/meridian).
 
 [Install](#install) · [Quick start](#quick-start) · [Features](#features) · [Library](#use-it-from-code) · [CLI](#cli-reference) · [Docs](docs/README.md) · [Roadmap](docs/roadmap.md)
 
@@ -78,6 +79,8 @@ quark validate my.json                                    # consistency gate (ex
 quark checkup my.json                                     # leak audit (WebRTC / dual-stack / timezone-IP)
 
 quark launch --profile my.json --url https://abrahamjuliot.github.io/creepjs/   # headful by default
+quark launch --profile my.json --persist work --session work.json --url https://mail.google.com  # stay logged in
+quark session work.json --profile my.json                 # inspect the saved login + device match
 quark leak-check --profile my.json                        # read the REAL public IPv4/IPv6
 quark bridge  --profile my.json                           # print a CDP endpoint for Meridian
 ```
@@ -130,6 +133,19 @@ A motion engine produces realistic mouse paths (Bézier + overshoot + tremor), s
 a **typing engine** that makes adjacent-key typos, backspaces and retypes, with thinking pauses. Concrete event
 sequences for an automation layer to replay.
 
+#### Durable sessions — stay logged in, as one device
+Captures and restores cookies **losslessly** — Secure / HttpOnly / SameSite, the `__Secure-`/`__Host-` prefix rules and
+CHIPS partition keys all intact — so a Google (or any) login survives a full restart. It understands the login-anchor
+cookies (`SID`, `__Secure-1PSID`, the rotating `__Secure-1PSIDTS` refresh token, …) and re-saves the rotating ones every
+run. Each profile seed carries a **stable device identity**, and sessions are stamped with it: reuse the same seed and
+the site sees **one device across restarts**, not a new one to re-challenge.
+
+<div align="center">
+<img src="docs/assets/session-persistence.png" alt="A Google login restored after a full browser restart, under the same device identity" width="760">
+</div>
+
+<sub>Real output: a login saved in run #1 is restored in run #2 with the same device digest — verified live against Chrome 158 in <code>tests/session.rs</code>.</sub>
+
 #### Launch hardening & de-Googling
 Strips automation signals (`AutomationControlled`, `navigator.webdriver`, `HeadlessChrome`) and silences Chrome's
 background Google integrations (variations, UMA, Safe-Browsing reporting, translate, optimization guide, domain
@@ -166,6 +182,26 @@ let ips = b.detect_public_ips()?;               // live leak check
 ```
 
 ```rust
+// Stay logged in across restarts — one durable, same-device profile.
+use quark_core::generate;
+use quark_core::device::{DeviceKind, Os};
+use quark_core::geo::Geo;
+use quark_launch::{LaunchedBrowser, LaunchOptions};
+use std::path::Path;
+
+let profile = generate::profile("work", Os::Windows, DeviceKind::Desktop, Geo::frankfurt(), 42);
+let opts = LaunchOptions::persistent("work");         // stable user-data dir, kept between runs
+let jar = Path::new("work.json");
+
+let mut b = LaunchedBrowser::launch(&profile, &opts)?;
+b.load_session(jar)?;                                 // restore the login (if any)
+b.navigate("https://mail.google.com")?;
+// ... use the browser ...
+b.save_session(jar)?;                                 // persist rotated cookies, stamped with this device
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+```rust
 // Humanized input, ready for an automation layer to replay.
 use quark_core::{behavior::Behavior, motion::{self, Point}, typing};
 let b = Behavior::human();
@@ -182,7 +218,8 @@ let typed  = typing::type_text_seeded("hello world", &b, 7);   // includes typos
 | `quark validate <p>` | Consistency gate (non-zero exit on error) |
 | `quark checkup <p>` | Static leak audit (WebRTC / dual-stack / timezone-IP) |
 | `quark show <p>` | Human-readable summary |
-| `quark launch` | Launch a hardened, headful browser for a profile |
+| `quark launch` | Launch a hardened, headful browser (`--persist <name>` keeps the profile, `--session <file>` restores/saves the login) |
+| `quark session <jar>` | Inspect a saved session (cookies, Google login, device stamp; `--profile` checks the device match) |
 | `quark leak-check` | Launch headless and report the real public IPv4/IPv6 |
 | `quark bridge` | Launch and print a CDP endpoint (JSON) for Meridian |
 | `quark screenshot <url>` | Capture a PNG through a profile |
@@ -194,7 +231,7 @@ let typed  = typing::type_text_seeded("hello world", &b, 7);   // includes typos
 
 | Crate | Responsibility |
 |---|---|
-| [`quark-core`](crates/quark-core) | Fingerprint model, generation, **consistency**, geo, proxy, behaviour, **motion**, **typing**, network, **leak audit**, `ProfileBuilder`, stealth-script generation. No I/O. |
+| [`quark-core`](crates/quark-core) | Fingerprint model, generation, **consistency**, geo, proxy, behaviour, **motion**, **typing**, network, **leak audit**, **durable sessions** (cookie jar + device identity), `ProfileBuilder`, stealth-script generation. No I/O. |
 | [`quark-cdp`](crates/quark-cdp) | Minimal synchronous Chrome DevTools Protocol client. |
 | [`quark-launch`](crates/quark-launch) | Browser discovery, hardened + de-Googled launch, CDP overrides, runtime controls. |
 | [`quark-cli`](crates/quark-cli) | The `quark` binary. |
@@ -204,11 +241,13 @@ All crates are `#![forbid(unsafe_code)]`. See [architecture](docs/architecture.m
 
 ## Tested, end to end
 
-- **39 unit + integration tests** across every crate — generation determinism, the consistency checker catching real
-  contradictions, leak auditing, IPv6 bracketing, humanized typing (result matches the target despite typos), builder,
-  arg building, CDP discovery.
+- **46 unit + integration tests** across every crate — generation determinism, the consistency checker catching real
+  contradictions, leak auditing, IPv6 bracketing, humanized typing (result matches the target despite typos), lossless
+  cookie round-trips (Secure/`__Secure-` prefix preserved), device-identity stability, builder, arg building, CDP discovery.
 - **A live end-to-end test** launches real Chrome and asserts, from inside the page, that `webdriver` is `false`, the
   platform is `Win32`, and the cores/UA/WebGL vendor are all spoofed.
+- **A live session test** plants a Google-style login, restarts the browser, and proves the cookies come back under the
+  **same device identity** (a different seed is correctly rejected as a different device).
 - **An A/B test** (vanilla browser vs Quark) proves the fingerprint genuinely changes (Linux→Win32, 32→12 cores,
   different WebGL vendor) and that `HeadlessChrome` is hidden.
 - **Benchmarks** (`cargo bench`) — every hot path is sub-millisecond:
@@ -222,8 +261,9 @@ All crates are `#![forbid(unsafe_code)]`. See [architecture](docs/architecture.m
 
 ```bash
 cargo test                                                   # unit + integration
-QUARK_TEST_BROWSER=/path/to/chrome cargo test -p quark-launch --test e2e   # live
-QUARK_TEST_BROWSER=/path/to/chrome cargo test -p quark-launch --test ab    # A/B
+QUARK_TEST_BROWSER=/path/to/chrome cargo test -p quark-launch --test e2e      # live
+QUARK_TEST_BROWSER=/path/to/chrome cargo test -p quark-launch --test ab       # A/B
+QUARK_TEST_BROWSER=/path/to/chrome cargo test -p quark-launch --test session  # login survives restart
 cargo bench -p quark-core
 ```
 

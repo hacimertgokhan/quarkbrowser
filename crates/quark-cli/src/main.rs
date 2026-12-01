@@ -48,6 +48,14 @@ enum Command {
     Motion(MotionArgs),
     /// Print a humanized keystroke sequence (JSON) with typos and corrections.
     Type(TypeArgs),
+    /// Inspect a saved session jar (cookie counts, Google login, device stamp).
+    Session {
+        /// Path to a session jar written by `quark launch --session`.
+        jar: PathBuf,
+        /// Optionally check the jar's device stamp against a profile's identity.
+        #[arg(long)]
+        profile: Option<PathBuf>,
+    },
     /// Generate shell completions (bash, zsh, fish, powershell, elvish).
     Completions {
         #[arg(value_enum)]
@@ -165,6 +173,14 @@ struct LaunchArgs {
     /// Keep the user-data directory after exit.
     #[arg(long)]
     keep_user_data: bool,
+    /// Reuse a durable, named profile directory (keeps cookies/logins between
+    /// runs). Implies --keep-user-data.
+    #[arg(long, value_name = "NAME")]
+    persist: Option<String>,
+    /// Restore cookies from this jar on launch and save them back on exit —
+    /// keeps you signed in (e.g. Google) across restarts.
+    #[arg(long, value_name = "FILE")]
+    session: Option<PathBuf>,
     /// Pass --no-sandbox (needed in some containers/CI).
     #[arg(long)]
     no_sandbox: bool,
@@ -259,12 +275,61 @@ fn main() -> Result<()> {
         Command::Screenshot(a) => cmd_screenshot(a),
         Command::Motion(a) => cmd_motion(a),
         Command::Type(a) => cmd_type(a),
+        Command::Session { jar, profile } => cmd_session(jar, profile),
         Command::Completions { shell } => {
             use clap::CommandFactory;
             clap_complete::generate(shell, &mut Cli::command(), "quark", &mut std::io::stdout());
             Ok(())
         }
     }
+}
+
+fn cmd_session(jar_path: PathBuf, profile_path: Option<PathBuf>) -> Result<()> {
+    use quark_core::session::{device_digest, CookieJar};
+
+    let jar = CookieJar::load(&jar_path)
+        .with_context(|| format!("loading session jar {}", jar_path.display()))?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0);
+
+    let total = jar.len();
+    let expired = jar.cookies.iter().filter(|c| c.is_expired(now)).count();
+    let session_only = jar.cookies.iter().filter(|c| c.session).count();
+    let auth = jar.google_auth();
+
+    println!("Session jar: {}", jar_path.display());
+    println!("  cookies        : {total} ({expired} expired, {session_only} session-only)");
+    if let Some(ts) = jar.saved_at {
+        let age = ((now - ts).max(0.0) / 3600.0) as u64;
+        println!("  last saved     : {age} hour(s) ago");
+    }
+    println!("  device stamp   : {}", jar.device.as_deref().unwrap_or("(none)"));
+    println!(
+        "  Google login   : {} ({} anchor cookie(s))",
+        if jar.holds_google_login() { "LIVE" } else { "not detected" },
+        auth.len()
+    );
+    if !auth.is_empty() {
+        let names: Vec<&str> = auth.iter().map(|c| c.name.as_str()).collect();
+        println!("  google cookies : {}", names.join(", "));
+    }
+
+    if let Some(pp) = profile_path {
+        let profile = Profile::load(&pp).with_context(|| format!("loading {}", pp.display()))?;
+        let current = device_digest(&profile);
+        match jar.device_matches(&current) {
+            Some(true) => println!("  device match   : OK — same identity as {}", pp.display()),
+            Some(false) => println!(
+                "  device match   : MISMATCH — jar is {}, profile is {current}. \
+                 Reusing it risks the site seeing a new device.",
+                jar.device.as_deref().unwrap_or("?")
+            ),
+            None => println!("  device match   : jar has no stamp to compare"),
+        }
+    }
+    Ok(())
 }
 
 fn cmd_type(a: TypeArgs) -> Result<()> {
@@ -555,7 +620,12 @@ fn cmd_launch(a: LaunchArgs, bridge: bool) -> Result<()> {
             a.ip_version,
         ),
     };
-    if let Some(url) = a.url.clone() {
+    // With a session jar we start at about:blank, inject cookies, then navigate
+    // manually — so the login is restored before the target page loads.
+    let deferred_url = a.url.clone();
+    if a.session.is_some() {
+        profile.start_url = None;
+    } else if let Some(url) = deferred_url.clone() {
         profile.start_url = Some(url);
     }
 
@@ -573,16 +643,32 @@ fn cmd_launch(a: LaunchArgs, bridge: bool) -> Result<()> {
     if a.no_sandbox {
         extra_args.push("--no-sandbox".into());
     }
+    let (user_data_dir, keep_user_data) = match &a.persist {
+        Some(name) => (Some(quark_launch::persistent_user_data_dir(name)), true),
+        None => (None, a.keep_user_data),
+    };
     let opts = LaunchOptions {
         executable: a.executable.clone(),
         headless: a.headless,
         port: a.port,
-        keep_user_data: a.keep_user_data,
-        user_data_dir: None,
+        keep_user_data,
+        user_data_dir,
         extra_args,
     };
 
     let mut browser = LaunchedBrowser::launch(&profile, &opts).context("launching browser")?;
+
+    // Restore a saved session (cookies) before navigating to the target.
+    if let Some(path) = &a.session {
+        match browser.load_session(path) {
+            Ok(n) if n > 0 => eprintln!("session: restored {n} cookie(s) from {}", path.display()),
+            Ok(_) => eprintln!("session: {} is empty/absent, starting fresh", path.display()),
+            Err(e) => eprintln!("session: could not restore ({e})"),
+        }
+        if let Some(url) = &deferred_url {
+            browser.navigate(url).context("navigating after session restore")?;
+        }
+    }
 
     if bridge {
         // Machine-readable: just the endpoint, for Meridian to pick up.
@@ -592,6 +678,7 @@ fn cmd_launch(a: LaunchArgs, bridge: bool) -> Result<()> {
         println!("  pid        : {}", browser.pid);
         println!("  CDP        : {}", browser.ws_endpoint);
         println!("  user-data  : {}", browser.user_data_dir.display());
+        println!("  device     : {}", browser.device_digest);
     }
     for w in &browser.warnings {
         eprintln!("  warning: {w}");
@@ -600,6 +687,15 @@ fn cmd_launch(a: LaunchArgs, bridge: bool) -> Result<()> {
     eprintln!("\nPress Enter to close the browser...");
     let mut line = String::new();
     let _ = std::io::stdin().read_line(&mut line);
+
+    // Persist the (possibly rotated) session before closing.
+    if let Some(path) = &a.session {
+        match browser.save_session(path) {
+            Ok(n) => eprintln!("session: saved {n} cookie(s) to {}", path.display()),
+            Err(e) => eprintln!("session: could not save ({e})"),
+        }
+    }
+
     browser.kill();
     Ok(())
 }

@@ -6,6 +6,36 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.1.2] — 2026-12-01
+
+### Added
+
+- **Durable sessions** (`quark-core::session`): a `CookieJar` that captures and
+  restores cookies losslessly — Secure / HttpOnly / SameSite, the
+  `__Secure-`/`__Host-` prefix rules and CHIPS partition keys all preserved — so a
+  Google (or any) login survives a full restart. It recognises the login-anchor
+  cookies (`SID`, `__Secure-1PSID`, the rotating `__Secure-1PSIDTS`, …), re-saves
+  the rotating refresh tokens every run, and reports whether a jar still holds a
+  live login.
+- **Stable device identity** (`session::device_digest`): a seed-stable fingerprint
+  of the device-defining fields (UA, platform, CPU/RAM, screen+DPR, GPU, timezone,
+  locale). Sessions are stamped with it so reusing the same seed is seen as **one
+  device across restarts** — not a new device to re-challenge. A jar restored under
+  a different identity is flagged.
+- `quark launch --persist <name>` (durable, reusable profile directory) and
+  `--session <file>` (restore the login on launch, save it back on exit).
+- `quark session <jar>` — inspect a saved session (cookie counts, Google login
+  status, device stamp; `--profile` checks the device match).
+- `LaunchOptions::persistent(name)`, `LaunchedBrowser::{export_cookies,
+  import_cookies, save_session, load_session}`, `persistent_user_data_dir`.
+- **A live session test** (`quark-launch::tests::session`): plants a login,
+  restarts, and proves the cookies return under the same device identity.
+
+### Fixed
+
+- A persistent user-data directory is no longer deleted on exit, so logins,
+  local storage and IndexedDB survive restarts.
+
 ## [0.1.1] — 2026-12-01
 
 ### Added

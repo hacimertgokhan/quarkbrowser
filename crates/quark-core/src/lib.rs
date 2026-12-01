@@ -19,6 +19,8 @@
 //!   generation.
 //! - [`consistency`] — checks whether a profile contradicts itself (the essence
 //!   of anti-detect: inconsistency == detection).
+//! - [`session`] — a durable cookie jar that keeps logins (e.g. Google) alive
+//!   across restarts, preserving every cookie attribute a site relies on.
 //! - [`spoof`] — turns a fingerprint into the stealth JavaScript used for
 //!   runtime injection (Tier 1).
 //!
@@ -39,6 +41,7 @@ pub mod motion;
 pub mod network;
 pub mod profile;
 pub mod proxy;
+pub mod session;
 pub mod spoof;
 pub mod typing;
 
@@ -50,6 +53,7 @@ pub use geo::Geo;
 pub use network::{IpVersion, WebRtcPolicy};
 pub use profile::Profile;
 pub use proxy::{Proxy, ProxyScheme};
+pub use session::{Cookie, CookieJar, SameSite};
 
 /// Version stamped into generated fingerprints and stealth scripts.
 pub const QUARK_CORE_VERSION: &str = env!("CARGO_PKG_VERSION");

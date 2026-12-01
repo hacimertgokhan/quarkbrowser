@@ -27,7 +27,7 @@ use std::time::{Duration, Instant};
 
 use quark_cdp::CdpClient;
 use quark_core::network::WebRtcPolicy;
-use quark_core::{spoof, Profile};
+use quark_core::{spoof, CookieJar, Profile};
 use serde_json::{json, Value};
 use thiserror::Error;
 
@@ -41,6 +41,8 @@ pub enum LaunchError {
     Io(#[from] std::io::Error),
     #[error("CDP error: {0}")]
     Cdp(#[from] quark_cdp::CdpError),
+    #[error("core error: {0}")]
+    Core(#[from] quark_core::Error),
     #[error("timed out waiting for the DevTools endpoint on port {0}")]
     CdpTimeout(u16),
 }
@@ -65,6 +67,19 @@ pub struct LaunchOptions {
     pub extra_args: Vec<String>,
 }
 
+impl LaunchOptions {
+    /// Options for a **durable** profile: a stable on-disk user-data directory
+    /// (keyed by `name`) that is kept between runs, so cookies, local storage
+    /// and logins survive a restart. This is the base for "don't sign me out".
+    pub fn persistent(name: &str) -> Self {
+        Self {
+            keep_user_data: true,
+            user_data_dir: Some(persistent_user_data_dir(name)),
+            ..Self::default()
+        }
+    }
+}
+
 /// The public IP addresses a running browser actually exits from.
 #[derive(Clone, Debug, Default)]
 pub struct IpReport {
@@ -87,6 +102,10 @@ pub struct LaunchedBrowser {
     pub ws_endpoint: String,
     pub user_data_dir: PathBuf,
     pub warnings: Vec<String>,
+    /// The device-identity digest this instance presents (see
+    /// [`quark_core::session::device_digest`]). Stable for a given profile seed,
+    /// so the same seed is seen as the same device across restarts.
+    pub device_digest: String,
     page_session: String,
     keep_user_data: bool,
     child: Child,
@@ -130,6 +149,7 @@ impl LaunchedBrowser {
             ws_endpoint,
             user_data_dir,
             warnings: Vec::new(),
+            device_digest: quark_core::session::device_digest(profile),
             page_session,
             keep_user_data: opts.keep_user_data,
             child,
@@ -219,6 +239,71 @@ impl LaunchedBrowser {
         self.cdp
             .send("Network.clearBrowserCookies", json!({}), Some(&s))?;
         Ok(())
+    }
+
+    // ----- durable sessions (stay logged in across restarts) --------------
+
+    /// Export every live cookie as a lossless [`CookieJar`] — including the
+    /// Secure/HttpOnly/SameSite/`__Secure-` prefix/CHIPS attributes a site
+    /// relies on to accept the cookie back.
+    pub fn export_cookies(&mut self) -> Result<CookieJar> {
+        Ok(CookieJar::from_cdp(&self.get_cookies()?))
+    }
+
+    /// Install a [`CookieJar`] into the running browser, re-applying every
+    /// attribute exactly. Expired cookies are skipped.
+    pub fn import_cookies(&mut self, jar: &CookieJar) -> Result<usize> {
+        let now = unix_now();
+        let mut live = jar.clone();
+        live.prune_expired(now);
+        if live.is_empty() {
+            return Ok(0);
+        }
+        let count = live.len();
+        self.set_cookies(live.to_cdp_params())?;
+        Ok(count)
+    }
+
+    /// Persist the current session's cookies to `path`, merging over anything
+    /// already stored there (so rotating refresh tokens like `__Secure-1PSIDTS`
+    /// are kept fresh). The jar is stamped with this instance's device identity.
+    /// Returns the number of cookies now stored.
+    pub fn save_session(&mut self, path: &Path) -> Result<usize> {
+        let fresh = self.export_cookies()?;
+        let mut jar = CookieJar::load(path).unwrap_or_default();
+        jar.merge(&fresh);
+        jar.prune_expired(unix_now());
+        jar.stamp_device(self.device_digest.clone());
+        jar.saved_at = Some(unix_now());
+        jar.save(path)?;
+        Ok(jar.len())
+    }
+
+    /// Load cookies from `path` into the running browser (if the file exists).
+    /// Call this right after launch, before navigating to the logged-in site.
+    ///
+    /// If the jar was captured under a *different* device identity, a warning is
+    /// recorded (reusing it risks the site seeing a second device) but the
+    /// cookies are still applied.
+    pub fn load_session(&mut self, path: &Path) -> Result<usize> {
+        if !path.exists() {
+            return Ok(0);
+        }
+        let jar = CookieJar::load(path)?;
+        if jar.device_matches(&self.device_digest) == Some(false) {
+            self.warnings.push(
+                "session was captured under a different device identity; \
+                 reusing it may make the site see a new device (use the same profile seed)"
+                    .to_string(),
+            );
+        }
+        self.import_cookies(&jar)
+    }
+
+    /// Whether a saved jar's device identity matches this instance (see
+    /// [`CookieJar::device_matches`]).
+    pub fn session_device_matches(&self, jar: &CookieJar) -> Option<bool> {
+        jar.device_matches(&self.device_digest)
     }
 
     /// Capture a PNG screenshot of the current page, returned as base64.
@@ -614,12 +699,50 @@ fn fresh_user_data_dir(name: &str) -> Result<PathBuf> {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let safe: String = name
-        .chars()
-        .filter(|c| c.is_alphanumeric() || *c == '-')
-        .collect();
-    let dir = std::env::temp_dir().join(format!("quark-{safe}-{nanos}"));
+    let dir = std::env::temp_dir().join(format!("quark-{}-{nanos}", sanitize(name)));
     Ok(dir)
+}
+
+/// A stable, reusable profile directory keyed by name. Reusing the same
+/// directory is what lets Chromium keep its cookie store, local storage and
+/// IndexedDB — i.e. what keeps you logged in across restarts.
+pub fn persistent_user_data_dir(name: &str) -> PathBuf {
+    let base = dirs_data_home().join("quark").join("profiles");
+    base.join(sanitize(name))
+}
+
+fn sanitize(name: &str) -> String {
+    let s: String = name
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_')
+        .collect();
+    if s.is_empty() {
+        "profile".to_string()
+    } else {
+        s
+    }
+}
+
+/// Best-effort data home: `$XDG_DATA_HOME`, else `$HOME/.local/share`, else temp.
+fn dirs_data_home() -> PathBuf {
+    if let Ok(x) = std::env::var("XDG_DATA_HOME") {
+        if !x.is_empty() {
+            return PathBuf::from(x);
+        }
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        if !home.is_empty() {
+            return PathBuf::from(home).join(".local").join("share");
+        }
+    }
+    std::env::temp_dir()
+}
+
+fn unix_now() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0)
 }
 
 fn connect_cdp(host: &str, port: u16, timeout: Duration) -> Result<(String, CdpClient)> {
