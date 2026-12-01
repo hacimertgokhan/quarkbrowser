@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/header.png" alt="Quark Browser" width="820">
+<img src="docs/assets/banner.png" alt="Quark Browser" width="820">
 
 <p>
 <a href="https://github.com/hacimertgokhan/quarkbrowser/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/hacimertgokhan/quarkbrowser/actions/workflows/ci.yml/badge.svg"></a>
