@@ -50,6 +50,8 @@ pub enum LaunchError {
     CdpTimeout(u16),
     #[error("browser download failed: {0}")]
     Fetch(String),
+    #[error("the browser failed to start:\n{0}")]
+    BrowserStartup(String),
 }
 
 pub type Result<T> = std::result::Result<T, LaunchError>;
@@ -124,12 +126,18 @@ pub struct LaunchedBrowser {
 impl LaunchedBrowser {
     /// Launch the browser for `profile` and apply all overrides.
     pub fn launch(profile: &Profile, opts: &LaunchOptions) -> Result<Self> {
-        let exe = match &opts.executable {
-            Some(p) => p.clone(),
-            None => match find_browser().or_else(fetch::cached) {
-                Some(p) => p,
-                None if opts.auto_download => fetch::download(|m| eprintln!("quark: {m}"))?,
-                None => return Err(LaunchError::BrowserNotFound),
+        // Resolve the browser and whether it is a Quark-managed download.
+        let (exe, managed) = match &opts.executable {
+            Some(p) => (p.clone(), false),
+            None => match find_browser() {
+                Some(p) => (p, false),
+                None => match fetch::cached() {
+                    Some(p) => (p, true),
+                    None if opts.auto_download => {
+                        (fetch::download(|m| eprintln!("quark: {m}"))?, true)
+                    }
+                    None => return Err(LaunchError::BrowserNotFound),
+                },
             },
         };
 
@@ -153,16 +161,55 @@ impl LaunchedBrowser {
             .filter(|u| u != "about:blank" && !u.is_empty());
         let mut launch_profile = profile.clone();
         launch_profile.start_url = None;
-        let args = build_args(&launch_profile, opts, &user_data_dir, port);
 
-        let child = Command::new(&exe)
+        // A Quark-downloaded Chrome-for-Testing has no SUID sandbox helper, and
+        // modern Linux (Ubuntu 23.10+/24.04) blocks the unprivileged-userns
+        // sandbox — so it must run with --no-sandbox or it dies before the
+        // DevTools endpoint comes up. Also harden against a tiny /dev/shm.
+        let mut eff_opts = opts.clone();
+        if managed && cfg!(target_os = "linux") {
+            for flag in ["--no-sandbox", "--disable-dev-shm-usage"] {
+                if !eff_opts.extra_args.iter().any(|a| a == flag) {
+                    eff_opts.extra_args.push(flag.to_string());
+                }
+            }
+        }
+        let args = build_args(&launch_profile, &eff_opts, &user_data_dir, port);
+
+        // Capture the browser's stderr so a startup failure (missing shared
+        // library, blocked sandbox, …) is reported instead of a bare timeout.
+        let log_path = user_data_dir.join("quark-browser-stderr.log");
+        let stderr = std::fs::File::create(&log_path)
+            .map(Stdio::from)
+            .unwrap_or_else(|_| Stdio::null());
+        let mut child = Command::new(&exe)
             .args(&args)
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(stderr)
             .spawn()?;
         let pid = child.id();
 
-        let (ws_endpoint, mut cdp) = connect_cdp("127.0.0.1", port, Duration::from_secs(20))?;
+        // Connect to the DevTools endpoint. If the requested port never answers
+        // (e.g. Chrome picked a different one, or the box is slow), fall back to
+        // the port Chrome actually wrote to DevToolsActivePort.
+        let (ws_endpoint, mut cdp, port) = match connect_cdp("127.0.0.1", port, Duration::from_secs(30)) {
+            Ok((ws, cdp)) => (ws, cdp, port),
+            Err(first) => match read_devtools_port(&user_data_dir).filter(|p| *p != port) {
+                Some(actual) => {
+                    let (ws, cdp) = connect_cdp("127.0.0.1", actual, Duration::from_secs(10))?;
+                    (ws, cdp, actual)
+                }
+                None => {
+                    // Surface the browser's own error, and whether it exited.
+                    let _ = child.kill();
+                    let hint = browser_failure_hint(&log_path, child.try_wait().ok().flatten());
+                    return Err(match hint {
+                        Some(h) => LaunchError::BrowserStartup(h),
+                        None => first,
+                    });
+                }
+            },
+        };
         let page_session = cdp.attach_first_page()?;
 
         let mut browser = Self {
@@ -825,6 +872,41 @@ fn unix_now() -> f64 {
         .unwrap_or(0.0)
 }
 
+/// Build a helpful message from the browser's stderr log and exit status when
+/// it failed to expose a DevTools endpoint. Returns `None` if there is nothing
+/// useful to add (then the caller keeps the plain timeout error).
+fn browser_failure_hint(log_path: &Path, exit: Option<std::process::ExitStatus>) -> Option<String> {
+    let log = std::fs::read_to_string(log_path).unwrap_or_default();
+    let lines: Vec<&str> = log.lines().collect();
+    let tail = lines[lines.len().saturating_sub(8)..].join("\n");
+
+    let mut hint = String::new();
+    let low = log.to_ascii_lowercase();
+    if low.contains("no usable sandbox") || low.contains("namespace sandbox") || low.contains("setuid sandbox") {
+        hint.push_str(
+            "The browser's sandbox could not start (common on Linux). Pass --no-sandbox \
+             (Quark does this automatically for its own downloaded Chrome).\n",
+        );
+    }
+    if low.contains("error while loading shared libraries") || low.contains("cannot open shared object") {
+        hint.push_str(
+            "A system library is missing. On Debian/Ubuntu install Chrome's deps, e.g.:\n  \
+             sudo apt-get install -y libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2\n",
+        );
+    }
+    if let Some(status) = exit {
+        hint.push_str(&format!("The browser process exited early ({status}).\n"));
+    }
+    if tail.trim().is_empty() && hint.is_empty() {
+        return None;
+    }
+    if !tail.trim().is_empty() {
+        hint.push_str("\nBrowser output:\n");
+        hint.push_str(tail.trim());
+    }
+    Some(hint)
+}
+
 fn connect_cdp(host: &str, port: u16, timeout: Duration) -> Result<(String, CdpClient)> {
     let deadline = Instant::now() + timeout;
     loop {
@@ -851,4 +933,31 @@ pub fn read_devtools_port(user_data_dir: &Path) -> Option<u16> {
     let mut first = String::new();
     reader.read_line(&mut first).ok()?;
     first.trim().parse().ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failure_hint_detects_sandbox_and_missing_libs() {
+        let dir = std::env::temp_dir().join(format!("quark-hint-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let log = dir.join("err.log");
+
+        std::fs::write(&log, "Foo\n[ERROR] No usable sandbox! Update your kernel\nBar").unwrap();
+        let h = browser_failure_hint(&log, None).unwrap();
+        assert!(h.contains("--no-sandbox"), "sandbox hint: {h}");
+        assert!(h.contains("No usable sandbox"), "includes browser output");
+
+        std::fs::write(&log, "error while loading shared libraries: libnss3.so: cannot open").unwrap();
+        let h = browser_failure_hint(&log, None).unwrap();
+        assert!(h.contains("libnss3"), "missing-lib hint: {h}");
+
+        // Nothing useful + no exit => None.
+        std::fs::write(&log, "").unwrap();
+        assert!(browser_failure_hint(&log, None).is_none());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

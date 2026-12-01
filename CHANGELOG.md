@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.2.1] — 2026-12-01
+
+### Fixed
+
+- **Auto-downloaded Chrome timed out / "waiting for the DevTools endpoint" on
+  Linux.** A Quark-downloaded Chrome-for-Testing has no SUID sandbox, and modern
+  Linux (Ubuntu 23.10+/24.04) blocks the unprivileged-userns sandbox, so Chrome
+  died at startup. Quark now launches its *own managed* Chrome with
+  `--no-sandbox --disable-dev-shm-usage` on Linux (a system-installed browser is
+  still launched sandboxed). The CDP connect timeout is raised to 30 s with a
+  fallback to the port Chrome records in `DevToolsActivePort`.
+- The browser's stderr is captured; on a startup failure Quark now reports the
+  real cause (blocked sandbox, a missing shared library with the `apt-get`
+  line to fix it, early exit) instead of a bare timeout.
+
 ## [0.2.0] — 2026-12-01
 
 ### Added
