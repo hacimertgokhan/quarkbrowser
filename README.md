@@ -50,6 +50,9 @@ Quark is also a **standalone browser you can double-click**. Grab the archive fo
 - **macOS** — double-click `Launch Quark Browser.command`
 - **Linux** — run `./quark` or `Launch Quark Browser.sh`
 
+Want it as a proper app in your menu / Launchpad? Run **`quark install`** (and `quark uninstall` to remove). The
+one-line installer below does this for you and **verifies the release's SHA-256 checksum** before installing.
+
 No browser installed? **Quark downloads one for you** (a pinned Chrome-for-Testing into `~/.quark-browsers`, one time)
 and opens. You land on a dashboard with an **integrated toolbar** that rides along on every page — a URL bar, an
 identity switcher (OS / device / country / seed), WebRTC and IP-stack toggles, and one-click **leak** and
@@ -282,6 +285,7 @@ let typed  = typing::type_text_seeded("hello world", &b, 7);   // includes typos
 | Command | What it does |
 |---|---|
 | `quark app` | Open the standalone browser with its integrated toolbar (the default with no arguments) |
+| `quark install` / `uninstall` | Register / remove Quark as a desktop app (menu entry, icon) |
 | `quark doctor` | Check platform + find a Chromium-family browser |
 | `quark generate` | Generate a consistent profile (`--os --device --country --seed --webrtc --ip-version`) |
 | `quark validate <p>` | Consistency gate (non-zero exit on error) |

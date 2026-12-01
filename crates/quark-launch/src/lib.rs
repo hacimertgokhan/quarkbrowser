@@ -168,7 +168,15 @@ impl LaunchedBrowser {
         // DevTools endpoint comes up. Also harden against a tiny /dev/shm.
         let mut eff_opts = opts.clone();
         if managed && cfg!(target_os = "linux") {
-            for flag in ["--no-sandbox", "--disable-dev-shm-usage"] {
+            // --no-sandbox is required (see above); --test-type suppresses the
+            // yellow "unsupported command-line flag: --no-sandbox" warning bar it
+            // would otherwise show, and --disable-infobars hides the rest.
+            for flag in [
+                "--no-sandbox",
+                "--disable-dev-shm-usage",
+                "--test-type",
+                "--disable-infobars",
+            ] {
                 if !eff_opts.extra_args.iter().any(|a| a == flag) {
                     eff_opts.extra_args.push(flag.to_string());
                 }

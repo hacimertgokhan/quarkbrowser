@@ -44,6 +44,33 @@ if ! curl -fsSL "$url" -o "$tmp/quark.${ext}"; then
   exit 1
 fi
 
+# --- Verify the SHA-256 checksum published with the release (secure install) ---
+if curl -fsSL "${url}.sha256" -o "$tmp/quark.sha256" 2>/dev/null; then
+  expected="$(awk '{print $1}' "$tmp/quark.sha256")"
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual="$(sha256sum "$tmp/quark.${ext}" | awk '{print $1}')"
+  elif command -v shasum >/dev/null 2>&1; then
+    actual="$(shasum -a 256 "$tmp/quark.${ext}" | awk '{print $1}')"
+  else
+    actual=""
+  fi
+  if [ -n "$actual" ]; then
+    if [ "$expected" = "$actual" ]; then
+      short="$(printf '%s' "$actual" | cut -c1-16)"
+      echo "Checksum verified: sha256 ${short}… ok"
+    else
+      echo "CHECKSUM MISMATCH — refusing to install." >&2
+      echo "  expected $expected" >&2
+      echo "  actual   $actual" >&2
+      exit 1
+    fi
+  else
+    echo "Note: no sha256 tool found; skipping checksum verification." >&2
+  fi
+else
+  echo "Note: no published checksum for this asset; skipping verification." >&2
+fi
+
 tar xzf "$tmp/quark.${ext}" -C "$tmp"
 mkdir -p "$INSTALL_DIR"
 install -m 0755 "$tmp/quark" "$INSTALL_DIR/quark"
@@ -56,4 +83,12 @@ case ":$PATH:" in
   *) echo "Add it to your PATH:  export PATH=\"$INSTALL_DIR:\$PATH\"" ;;
 esac
 
-echo "Next: quark doctor   (checks for an installed Chromium-family browser)"
+# --- Register Quark as a desktop application (so it opens like an app) ---
+if [ "$os" = "Linux" ] && [ -z "${QUARK_NO_DESKTOP:-}" ]; then
+  "$INSTALL_DIR/quark" install >/dev/null 2>&1 \
+    && echo "Registered Quark in your applications menu (run 'quark uninstall' to remove)." \
+    || true
+fi
+
+echo
+echo "Done. Open it with:  quark        (or launch 'Quark Browser' from your apps)"

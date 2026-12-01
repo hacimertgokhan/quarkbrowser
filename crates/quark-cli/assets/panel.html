@@ -3,163 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quark Browser</title>
+<title>Quark</title>
 <style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; margin: 0; }
-  body { font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-         background: radial-gradient(1200px 700px at 50% -10%, #171f2b, #0d1117 70%); color: #e6edf3; min-height: 100vh; }
-  .wrap { max-width: 900px; margin: 0 auto; padding: 40px 16px 64px; }
-  header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
-  .logo { width: 46px; height: 46px; border-radius: 12px; background: linear-gradient(135deg, #6ea8fe, #7b61ff);
-          display: grid; place-items: center; color: #0d1117; font-weight: 800; font-size: 26px; }
-  h1 { font-size: 26px; letter-spacing: .3px; }
-  .tag { color: #8b949e; margin: 2px 0 26px; }
-  .omni { display: flex; gap: 10px; }
-  .omni input { flex: 1; height: 52px; border-radius: 14px; border: 1px solid #30363d; background: #0b0f15;
-                color: #e6edf3; padding: 0 18px; font-size: 16px; }
-  .omni input:focus { outline: none; border-color: #7b61ff; }
-  .omni button { height: 52px; padding: 0 24px; border-radius: 14px; border: none; cursor: pointer;
-                 background: #7b61ff; color: #fff; font-weight: 700; font-size: 16px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 4px; }
-  .chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 999px;
-          border: 1px solid #30363d; background: #0f141b; color: #c9d1d9; font-size: 13px; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: #3fb950; }
-  .dot.warn { background: #d29922; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 28px; }
-  @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } }
-  .card { background: #0f141b; border: 1px solid #222a35; border-radius: 16px; padding: 18px; }
-  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: #8b949e; margin-bottom: 12px; }
-  label { display: block; font-size: 12px; color: #8b949e; margin: 10px 0 4px; }
-  select, .field { width: 100%; height: 36px; border-radius: 9px; border: 1px solid #30363d; background: #0b0f15;
-          color: #e6edf3; padding: 0 12px; font-size: 14px; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-  button.b { cursor: pointer; background: #161b22; color: #c9d1d9; border: 1px solid #30363d; border-radius: 10px;
-             height: 36px; padding: 0 14px; font-size: 14px; }
-  button.b:hover { background: #1c2330; }
-  button.b.primary { background: #7b61ff; border-color: #7b61ff; color: #fff; font-weight: 600; }
-  .out { margin-top: 14px; background: #0b0f15; border: 1px solid #222a35; border-radius: 10px; padding: 12px;
-         font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; color: #c9d1d9; white-space: pre-wrap; min-height: 22px; }
-  .ok { color: #3fb950; } .bad { color: #f85149; }
-  footer { margin-top: 30px; color: #6e7681; font-size: 12px; text-align: center; }
-  a { color: #6ea8fe; text-decoration: none; }
+  :root { color-scheme: dark;
+    --bg:#0a0d12; --panel:#0f141b; --line:#1f2630; --line2:#273039; --txt:#e6edf3; --mut:#8b949e; --dim:#6e7a85;
+    --accent:#7b61ff; --accent2:#6ea8fe; --ok:#58c96b; --bad:#f06a5a; }
+  * { box-sizing:border-box; margin:0; }
+  body { font:15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color:var(--txt); min-height:100vh;
+    background:radial-gradient(1100px 620px at 50% -12%, #19202e 0%, var(--bg) 62%); }
+  .wrap { max-width:860px; margin:0 auto; padding:72px 20px 56px; }
+  .hero { text-align:center; margin-bottom:30px; }
+  .mark { width:66px; height:66px; border-radius:18px; margin:0 auto 18px;
+    background:linear-gradient(135deg, var(--accent2), var(--accent)); display:grid; place-items:center;
+    color:#0a0d12; font-weight:800; font-size:34px; box-shadow:0 10px 34px rgba(123,97,255,.4); }
+  h1 { font-size:27px; letter-spacing:.2px; font-weight:700; }
+  .sub { color:var(--mut); margin-top:6px; font-size:14.5px; }
+  .omni { display:flex; align-items:center; gap:10px; height:56px; margin:26px auto 0; max-width:620px;
+    background:var(--panel); border:1px solid var(--line2); border-radius:16px; padding:0 8px 0 18px; transition:.15s; }
+  .omni:focus-within { border-color:var(--accent); box-shadow:0 0 0 4px rgba(123,97,255,.16); }
+  .omni svg { color:var(--ok); flex:0 0 auto; }
+  .omni input { flex:1; height:100%; border:0; outline:0; background:transparent; color:var(--txt); font-size:16px; }
+  .omni button { height:42px; padding:0 20px; border:0; border-radius:12px; cursor:pointer; font-size:15px; font-weight:600;
+    background:linear-gradient(135deg, var(--accent2), var(--accent)); color:#fff; }
+  .omni button:hover { filter:brightness(1.07); }
+  .chips { display:flex; flex-wrap:wrap; justify-content:center; gap:9px; margin:18px 0 2px; }
+  .chip { display:inline-flex; align-items:center; gap:7px; height:32px; padding:0 13px; border-radius:999px;
+    border:1px solid var(--line2); background:var(--panel); color:#aeb9c4; font-size:12.5px; }
+  .chip svg { width:14px; height:14px; } .chip.a svg { color:var(--accent2); } .chip.b svg { color:var(--ok); }
+  .chip.b.warn svg { color:#d2a24a; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:30px; }
+  @media (max-width:640px){ .grid{ grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:18px 18px 16px; }
+  .card h2 { display:flex; align-items:center; gap:9px; font-size:13px; font-weight:600; }
+  .card h2 .i { width:30px; height:30px; border-radius:9px; display:grid; place-items:center;
+    background:#151b23; color:var(--accent); }
+  .card p.lead { color:var(--dim); font-size:12.5px; margin:9px 0 13px; line-height:1.5; }
+  label { display:block; font-size:12px; color:var(--mut); margin:9px 0 4px; }
+  select, .fld { width:100%; height:36px; border-radius:10px; border:1px solid var(--line2); background:#0b0f15;
+    color:var(--txt); padding:0 11px; font-size:13.5px; }
+  select:focus,.fld:focus { outline:0; border-color:var(--accent); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .btns { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:12px; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; height:38px; border-radius:10px;
+    border:1px solid var(--line2); background:#151b23; color:#dbe3ea; font-size:13px; font-weight:500; cursor:pointer; transition:.12s; }
+  .btn:hover { background:#1c242e; } .btn:active { transform:scale(.98); }
+  .btn.primary { background:linear-gradient(135deg, var(--accent2), var(--accent)); border-color:transparent; color:#fff; font-weight:600; }
+  .out { grid-column:1/-1; background:#0b0f15; border:1px solid var(--line); border-radius:12px; padding:13px 15px;
+    font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; color:#c9d1d9; white-space:pre-wrap; line-height:1.55; min-height:22px; }
+  .out .ok{color:var(--ok)} .out .bad{color:var(--bad)} .out .mut{color:var(--dim)}
+  footer { margin-top:34px; text-align:center; color:var(--dim); font-size:12px; }
+  a { color:var(--accent2); text-decoration:none; } a:hover{ text-decoration:underline; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="logo">Q</div>
-    <div>
-      <h1>Quark Browser</h1>
-      <div class="tag">A hardened, consistent identity — stealth, humanized, verifiable.</div>
+  <div class="hero">
+    <div class="mark">Q</div>
+    <h1>Quark Browser</h1>
+    <div class="sub">A hardened, consistent identity — stealthy, humanized, verifiable.</div>
+    <div class="omni">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <input id="url" placeholder="Search Google or enter a URL" autofocus spellcheck="false">
+      <button id="go">Go</button>
     </div>
-  </header>
-
-  <div class="omni">
-    <input id="url" placeholder="Search Google or type a URL" autofocus>
-    <button id="go">Go</button>
-  </div>
-  <div class="chips">
-    <span class="chip"><span class="dot"></span><span id="idlbl">identity…</span></span>
-    <span class="chip"><span class="dot" id="ipdot"></span><span id="iplbl">exit —</span></span>
-    <span class="chip"><span class="dot" id="wdot"></span>webdriver hidden</span>
-    <span class="chip" id="proxychip">no proxy</span>
+    <div class="chips">
+      <span class="chip a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="idlbl">identity…</span></span>
+      <span class="chip b" id="ipchip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg><span id="iplbl">exit —</span></span>
+      <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>webdriver hidden</span>
+    </div>
   </div>
 
   <div class="grid">
     <div class="card">
-      <h2>Identity</h2>
-      <div class="row2">
-        <div><label>OS</label>
-          <select id="os"><option>windows</option><option>macos</option><option>linux</option><option>android</option><option>ios</option></select></div>
-        <div><label>Device</label>
-          <select id="device"><option>desktop</option><option>mobile</option><option>tablet</option></select></div>
+      <h2><span class="i"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span> Identity</h2>
+      <p class="lead">Pick who the browser claims to be. Every signal stays consistent, so sites see one believable device.</p>
+      <div class="two">
+        <div><label>OS</label><select id="os"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option><option value="android">Android</option><option value="ios">iOS</option></select></div>
+        <div><label>Device</label><select id="device"><option value="desktop">Desktop</option><option value="mobile">Mobile</option><option value="tablet">Tablet</option></select></div>
       </div>
-      <div class="row2">
-        <div><label>Country</label><input class="field" id="country" value="US"></div>
-        <div><label>Seed</label><input class="field" id="seed" placeholder="random"></div>
+      <div class="two">
+        <div><label>Country</label><input class="fld" id="country" value="US"></div>
+        <div><label>Seed</label><input class="fld" id="seed" placeholder="random"></div>
       </div>
-      <div class="btns"><button class="b primary" id="apply">Apply identity</button>
-        <button class="b" id="newid">New random</button></div>
+      <div class="btns"><button class="btn primary" id="apply">Apply</button><button class="btn" id="newid">New random</button></div>
     </div>
 
     <div class="card">
-      <h2>Network &amp; privacy</h2>
-      <label>WebRTC policy</label>
-      <select id="webrtc"><option value="disable-non-proxied-udp">Disable non-proxied UDP (recommended)</option>
-        <option value="default">Default (leaky)</option><option value="disable-all">Disable all</option></select>
+      <h2><span class="i"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg></span> Network &amp; privacy</h2>
+      <p class="lead">Stop your real IP leaking. WebRTC can expose it; pinning the IP version avoids a dual-stack mismatch.</p>
+      <label>WebRTC</label>
+      <select id="webrtc"><option value="disable-non-proxied-udp">Protected — no local-IP leak (recommended)</option><option value="default">Default (can leak)</option><option value="disable-all">Fully disabled</option></select>
       <label>IP version</label>
       <select id="ipv"><option value="dual">Dual stack</option><option value="v4">Force IPv4</option><option value="v6">Force IPv6</option></select>
-      <div class="btns">
-        <button class="b" id="leak">Leak check</button>
-        <button class="b" id="verify">Verify traffic</button>
-      </div>
+      <div class="btns"><button class="btn" id="leak">Leak check</button><button class="btn" id="verify">Verify traffic</button></div>
     </div>
 
     <div class="card">
-      <h2>Media &amp; session</h2>
-      <div class="btns">
-        <button class="b" id="savesess">Save session</button>
-        <button class="b" id="loadsess">Load session</button>
-      </div>
-      <p style="color:#8b949e;font-size:12.5px;margin-top:12px">
-        A fake camera/mic can be enabled at launch with <code>--fake-media</code>. The track labels are sanitised so a
-        site sees a believable device, never <code>Fake …</code>.
-      </p>
+      <h2><span class="i"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></span> Session</h2>
+      <p class="lead">Save your logins and restore them later — stay signed in across restarts, seen as the same device.</p>
+      <div class="btns"><button class="btn" id="savesess">Save session</button><button class="btn" id="loadsess">Load session</button></div>
     </div>
 
     <div class="card">
-      <h2>Results</h2>
-      <div class="out" id="out">Pick an identity, then enter a URL to start browsing. A toolbar rides along on every page.</div>
+      <h2><span class="i"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg></span> Tip</h2>
+      <p class="lead">A slim Quark toolbar rides along on every page you open — URL bar, identity switcher, and one-click checks. Start by searching above.</p>
     </div>
+
+    <div class="out" id="out"><span class="mut">Ready. Choose an identity, then search or enter a URL to start browsing.</span></div>
   </div>
 
-  <footer>
-    Quark Browser · <a href="https://github.com/hacimertgokhan/quarkbrowser" target="_blank">github.com/hacimertgokhan/quarkbrowser</a>
-    · drive it with <a href="https://github.com/hacimertgokhan/meridian" target="_blank">Meridian</a>
-  </footer>
+  <footer>Quark Browser · <a href="https://github.com/hacimertgokhan/quarkbrowser" target="_blank">GitHub</a> · drive it with <a href="https://github.com/hacimertgokhan/meridian" target="_blank">Meridian</a></footer>
 </div>
 
 <script>
-const api = async (p, b) => (await fetch(p, { method: b ? "POST" : "GET", headers: { "content-type": "application/json" }, body: b ? JSON.stringify(b) : undefined })).json();
-const $ = (id) => document.getElementById(id);
-const say = (m, c) => { const o = $("out"); o.textContent = m; o.className = "out " + (c || ""); };
-
-function navigate(raw) {
-  let u = (raw || "").trim(); if (!u) return;
-  if (!/^[a-z]+:\/\//i.test(u)) u = (u.includes(".") && !u.includes(" ")) ? "https://" + u : "https://www.google.com/search?q=" + encodeURIComponent(u);
-  location.href = u;
-}
-$("go").onclick = () => navigate($("url").value);
-$("url").addEventListener("keydown", (e) => { if (e.key === "Enter") navigate($("url").value); });
-
-$("apply").onclick = async () => {
-  say("Applying identity…");
-  const r = await api("/api/identity", { os: $("os").value, device: $("device").value, country: $("country").value,
-    seed: $("seed").value ? Number($("seed").value) : null, webrtc: $("webrtc").value, ipVersion: $("ipv").value });
-  say(r.ok ? "Applied.\n" + (r.summary || "") : "Error: " + (r.error || "?"), r.ok ? "ok" : "bad");
-  load();
-};
-$("newid").onclick = () => { $("seed").value = Math.floor(Math.random() * 1e6); $("apply").click(); };
-$("verify").onclick = async () => { say("Verifying this page…"); const r = await api("/api/verify");
-  say(r.ok ? `status ${r.status||"(opaque)"} · ${r.protocol||"?"} · TLS ${r.tls?"yes":"no"}\nhandshake ${r.handshakeOk?"yes":"NO"} · TTFB ${Math.round(r.ttfbMs)}ms\nbytes ${r.transferSize} doc + ${r.resourceBytes} sub\nreal traffic: ${r.verified?"YES":"NO"}` : "Error: " + r.error, r.verified ? "ok" : "bad"); };
-$("leak").onclick = async () => { say("Reading exit IPs…"); const r = await api("/api/leak");
-  say(`IPv4 ${r.ipv4||"(none)"}\nIPv6 ${r.ipv6||"(none)"}` + (r.dualStack?"\n⚠ dual-stack leak — pin IP version":""), r.dualStack ? "bad" : "ok"); };
-$("savesess").onclick = async () => { const r = await api("/api/session", { action: "save" }); say(r.ok ? "Saved " + r.count + " cookie(s)." : "Error: " + r.error, r.ok ? "ok" : "bad"); };
-$("loadsess").onclick = async () => { const r = await api("/api/session", { action: "load" }); say(r.ok ? "Loaded " + r.count + " cookie(s)." : "Error: " + r.error, r.ok ? "ok" : "bad"); };
-
-async function load() {
-  try {
-    const s = await api("/api/state");
-    $("idlbl").textContent = s.identity || "identity";
-    $("iplbl").textContent = "exit " + (s.ipv4 || s.ipv6 || "—");
-    $("ipdot").className = "dot" + (s.dualStack ? " warn" : "");
-    $("proxychip").textContent = s.proxy || "no proxy";
-    if (s.settings) { $("os").value = s.settings.os; $("device").value = s.settings.device;
-      $("country").value = s.settings.country; $("webrtc").value = s.settings.webrtc; $("ipv").value = s.settings.ipVersion; }
-  } catch (e) {}
-}
+const api = async (p,b)=>(await fetch(p,{method:b?"POST":"GET",headers:{"content-type":"application/json"},body:b?JSON.stringify(b):undefined})).json();
+const $=(id)=>document.getElementById(id);
+const esc=(s)=>String(s==null?"":s).replace(/[<&>]/g,c=>({"<":"&lt;","&":"&amp;",">":"&gt;"}[c]));
+const say=(h)=>{$("out").innerHTML=h;};
+function navigate(raw){let u=(raw||"").trim();if(!u)return;if(!/^[a-z]+:\/\//i.test(u))u=(u.includes(".")&&!u.includes(" "))?"https://"+u:"https://www.google.com/search?q="+encodeURIComponent(u);location.href=u;}
+$("go").onclick=()=>navigate($("url").value);
+$("url").addEventListener("keydown",e=>{if(e.key==="Enter")navigate($("url").value);});
+$("apply").onclick=async()=>{say('<span class="mut">Applying identity…</span>');const r=await api("/api/identity",{os:$("os").value,device:$("device").value,country:$("country").value,seed:$("seed").value?Number($("seed").value):null,webrtc:$("webrtc").value,ipVersion:$("ipv").value});say(r.ok?`<span class="ok">✓ Applied.</span> ${esc(r.summary||"")}`:`<span class="bad">✕ ${esc(r.error)}</span>`);load();};
+$("newid").onclick=()=>{$("seed").value=Math.floor(Math.random()*1e6);$("apply").click();};
+$("verify").onclick=async()=>{say('<span class="mut">Verifying…</span>');const r=await api("/api/verify");say(r.ok?`${r.verified?'<span class="ok">real traffic ✓</span>':'<span class="bad">no real traffic ✕</span>'}\nstatus ${r.status||"(opaque)"} · ${esc(r.protocol)||"?"} · TLS ${r.tls?"yes":"no"}\nhandshake ${r.handshakeOk?"yes":"NO"} · TTFB ${Math.round(r.ttfbMs)} ms\nbytes ${r.transferSize} doc + ${r.resourceBytes} sub`:`<span class="bad">✕ ${esc(r.error)}</span>`);};
+$("leak").onclick=async()=>{say('<span class="mut">Reading exit IPs…</span>');const r=await api("/api/leak");say(r.ok?`IPv4  ${esc(r.ipv4)||"(none)"}\nIPv6  ${esc(r.ipv6)||"(none)"}`+(r.dualStack?'\n<span class="bad">⚠ dual-stack — pin the IP version</span>':'\n<span class="ok">✓ single exit</span>'):`<span class="bad">✕ ${esc(r.error)}</span>`);};
+$("savesess").onclick=async()=>{const r=await api("/api/session",{action:"save"});say(r.ok?`<span class="ok">✓ Saved ${r.count} cookie(s).</span>`:`<span class="bad">✕ ${esc(r.error)}</span>`);};
+$("loadsess").onclick=async()=>{const r=await api("/api/session",{action:"load"});say(r.ok?`<span class="ok">✓ Restored ${r.count} cookie(s).</span>`:`<span class="bad">✕ ${esc(r.error)}</span>`);};
+async function load(){try{const s=await api("/api/state");$("idlbl").textContent=s.identity||"identity";$("iplbl").textContent=(s.ipv4||s.ipv6)?"exit "+(s.ipv4||s.ipv6):"exit —";$("ipchip").classList.toggle("warn",!!s.dualStack);if(s.settings){$("os").value=s.settings.os;$("device").value=s.settings.device;$("country").value=s.settings.country;$("webrtc").value=s.settings.webrtc;$("ipv").value=s.settings.ipVersion;}}catch(e){}}
 load();
 </script>
 </body>

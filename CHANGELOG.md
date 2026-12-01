@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.2.2] — 2026-12-01
+
+### Added
+
+- **`quark install` / `quark uninstall`** — register Quark as a real desktop
+  application: a `.desktop` entry + icon in the apps menu on Linux, a
+  `Quark Browser.app` bundle on macOS. `install.sh` now runs it automatically.
+- **Signed, checksum-verified install**: the release publishes a `.sha256` next
+  to every archive, and `install.sh` downloads and **verifies the SHA-256**
+  before installing (refuses on mismatch).
+
+### Changed
+
+- **Redesigned the app UI** — the integrated toolbar and dashboard are now
+  compact and modern: inline SVG icons, a pill address bar, a slide-over settings
+  panel with short explanations under each control, and clearer result readouts.
+- Quark's own downloaded Chrome on Linux now launches with `--test-type`
+  `--disable-infobars`, removing the yellow "unsupported flag" / automation bar
+  at the top of the window.
+
 ## [0.2.1] — 2026-12-01
 
 ### Fixed

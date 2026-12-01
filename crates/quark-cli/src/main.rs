@@ -1,6 +1,7 @@
 //! `quark` — the Quark Browser command-line interface.
 
 mod app;
+mod install;
 
 use std::path::PathBuf;
 
@@ -30,6 +31,10 @@ struct Cli {
 enum Command {
     /// Open the standalone Quark browser with its integrated toolbar (default).
     App(AppArgs),
+    /// Register Quark as a desktop application (menu entry / app bundle).
+    Install,
+    /// Remove the desktop application registration.
+    Uninstall,
     /// Check the environment (browser binary, platform).
     Doctor,
     /// Generate a consistent profile and print it (or write it to a file).
@@ -411,6 +416,8 @@ fn main() -> Result<()> {
     let command = cli.command.unwrap_or_else(|| Command::App(AppArgs::default()));
     match command {
         Command::App(a) => cmd_app(a),
+        Command::Install => install::install(),
+        Command::Uninstall => install::uninstall(),
         Command::Doctor => doctor(),
         Command::Generate(a) => cmd_generate(a),
         Command::Validate { profile } => cmd_validate(profile),
