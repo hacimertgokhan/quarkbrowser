@@ -190,8 +190,17 @@ impl LaunchedBrowser {
         let stderr = std::fs::File::create(&log_path)
             .map(Stdio::from)
             .unwrap_or_else(|_| Stdio::null());
+
+        // Write the profile next to the browser and expose it via QUARK_PROFILE.
+        // A Tier 0 (patched) engine reads this to source its fingerprint from
+        // inside the browser; a stock Chromium ignores the unknown env var, so
+        // this is harmless either way and unifies the two tiers.
+        let profile_path = user_data_dir.join("quark-profile.json");
+        let _ = profile.to_json().map(|j| std::fs::write(&profile_path, j));
+
         let mut child = Command::new(&exe)
             .args(&args)
+            .env("QUARK_PROFILE", &profile_path)
             .stdout(Stdio::null())
             .stderr(stderr)
             .spawn()?;

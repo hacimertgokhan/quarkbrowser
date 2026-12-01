@@ -10,6 +10,15 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- **Tier 0 (engine) foundation** — the start of the patched-Chromium work,
+  built locally (`build/build.sh` fetch→sync→patch→compile→package). A new
+  engine module (`patches/quark/quark_profile.{h,cc}`) reads the active profile
+  from `$QUARK_PROFILE` *inside* the browser so fingerprint values have no
+  runtime-JS trace, plus a worked example patch and honest, milestone-pinned
+  build docs. Not a finished engine — unverified until built on real hardware.
+- `quark-launch` now writes the profile and sets `QUARK_PROFILE` for the browser
+  process, so one patched build serves any profile (stock Chromium ignores it —
+  the two tiers share one wiring).
 - **Benchmark framework** (`benchmarks/`): a neutral detection probe
   (`detect.js`) that dumps every signal a bot-detector inspects, and a scorer
   (`scorecard.mjs`) to compare browsers side by side — run it against Quark,
@@ -22,7 +31,10 @@ All notable changes to this project are documented here. The format is based on
   tells — `outerWidth`/`outerHeight` of `0` are mirrored to the inner viewport,
   `navigator.pdfViewerEnabled` reports `true`, and `screenY` is nudged off zero.
 - **Professionalised the README** and labelled the project **alpha** up front,
-  with an honest Tier-1-vs-engine-patch comparison and a link to the benchmarks.
+  with an honest Tier-1-vs-Tier-0 comparison and a link to the benchmarks. The
+  engine/core tier is named **Tier 0** (deeper = lower, like Ring 0).
+- **Recoloured the app UI** to a calm monochrome ash dark theme — dropped the
+  blue/violet accent gradients for neutral greys with a crisp near-white CTA.
 
 ## [0.2.2] — 2026-12-01
 

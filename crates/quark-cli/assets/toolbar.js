@@ -35,28 +35,28 @@
       :host { all: initial; }
       *, *::before, *::after { box-sizing: border-box; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
       .bar { display:flex; align-items:center; gap:8px; height:46px; padding:0 10px;
-             background:rgba(13,17,23,.92); backdrop-filter:saturate(1.3) blur(8px);
-             border-bottom:1px solid #1f2630; color:#e6edf3; font-size:13px; }
+             background:rgba(15,16,18,.93); backdrop-filter:saturate(1.3) blur(8px);
+             border-bottom:1px solid #25282c; color:#e6edf3; font-size:13px; }
       .brand { width:26px; height:26px; border-radius:7px; flex:0 0 auto;
-               background:linear-gradient(135deg,#6ea8fe,#7b61ff); display:grid; place-items:center;
-               color:#0d1117; font-weight:800; font-size:14px; box-shadow:0 1px 6px rgba(123,97,255,.4); }
+               background:#e7e8ea; display:grid; place-items:center;
+               color:#0b0c0d; font-weight:800; font-size:14px; box-shadow:0 1px 2px rgba(0,0,0,.5); }
       .ic { display:grid; place-items:center; width:32px; height:32px; border-radius:9px; cursor:pointer;
             color:#9aa7b4; background:transparent; border:0; transition:all .12s ease; }
-      .ic:hover { background:#1b222c; color:#e6edf3; }
+      .ic:hover { background:#232629; color:#e6edf3; }
       .ic:active { transform:scale(.92); }
       .omni { flex:1 1 auto; display:flex; align-items:center; gap:8px; height:34px; min-width:120px;
-              background:#0b0f15; border:1px solid #273039; border-radius:999px; padding:0 14px; color:#8b949e; }
-      .omni:focus-within { border-color:#7b61ff; box-shadow:0 0 0 3px rgba(123,97,255,.18); }
-      .omni svg { flex:0 0 auto; color:#58c96b; }
+              background:#0e0f11; border:1px solid #2b2f34; border-radius:999px; padding:0 14px; color:#8b949e; }
+      .omni:focus-within { border-color:#5a5f66; box-shadow:0 0 0 3px rgba(231,232,234,.12); }
+      .omni svg { flex:0 0 auto; color:#9a9ea4; }
       .omni input { flex:1; height:100%; border:0; outline:0; background:transparent; color:#e6edf3; font-size:13.5px; }
       .chip { display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 11px; border-radius:999px;
-              border:1px solid #273039; background:#0f141b; color:#aeb9c4; font-size:12px; white-space:nowrap; cursor:default; }
-      .chip svg { color:#6ea8fe; } .chip.ip svg { color:#58c96b; } .chip.ip.warn svg { color:#d2a24a; }
+              border:1px solid #2b2f34; background:#141517; color:#aeb9c4; font-size:12px; white-space:nowrap; cursor:default; }
+      .chip svg { color:#9a9ea4; } .chip.ip svg { color:#9a9ea4; } .chip.ip.warn svg { color:#b58a84; }
       /* drawer */
       .scrim { position:fixed; inset:46px 0 0 0; background:rgba(0,0,0,.35); opacity:0; pointer-events:none; transition:opacity .18s; }
       .scrim.open { opacity:1; pointer-events:auto; }
       .drawer { position:fixed; top:46px; right:0; bottom:0; width:380px; max-width:94vw; overflow:auto;
-                background:#0d1117; border-left:1px solid #1f2630; transform:translateX(102%); transition:transform .22s cubic-bezier(.3,.8,.3,1);
+                background:#141517; border-left:1px solid #25282c; transform:translateX(102%); transition:transform .22s cubic-bezier(.3,.8,.3,1);
                 color:#e6edf3; box-shadow:-20px 0 50px rgba(0,0,0,.4); }
       .drawer.open { transform:none; }
       .dhead { display:flex; align-items:center; justify-content:space-between; padding:16px 18px 6px; }
@@ -64,24 +64,24 @@
       .sec { padding:10px 18px; }
       .sec h4 { display:flex; align-items:center; gap:8px; font-size:11px; text-transform:uppercase; letter-spacing:.6px;
                 color:#7c8893; margin:14px 0 4px; }
-      .sec h4 svg { color:#7b61ff; }
+      .sec h4 svg { color:#9a9ea4; }
       .hint { color:#6e7a85; font-size:11.5px; margin:1px 0 10px; line-height:1.45; }
       label { display:block; font-size:12px; color:#9aa7b4; margin:9px 0 4px; }
-      select, .fld { width:100%; height:36px; border-radius:10px; border:1px solid #273039; background:#0b0f15;
+      select, .fld { width:100%; height:36px; border-radius:10px; border:1px solid #2b2f34; background:#0e0f11;
               color:#e6edf3; padding:0 11px; font-size:13.5px; }
-      select:focus, .fld:focus { outline:0; border-color:#7b61ff; }
+      select:focus, .fld:focus { outline:0; border-color:#5a5f66; }
       .two { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
       .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; height:38px; padding:0 14px;
-             border-radius:10px; border:1px solid #273039; background:#151b23; color:#dbe3ea; font-size:13px;
+             border-radius:10px; border:1px solid #2b2f34; background:#1c1f22; color:#dbe3ea; font-size:13px;
              font-weight:500; cursor:pointer; transition:all .12s; }
-      .btn:hover { background:#1c242e; } .btn:active { transform:scale(.98); }
-      .btn.primary { background:linear-gradient(135deg,#6ea8fe,#7b61ff); border-color:transparent; color:#fff; font-weight:600; }
-      .btn.primary:hover { filter:brightness(1.07); }
+      .btn:hover { background:#232629; } .btn:active { transform:scale(.98); }
+      .btn.primary { background:#e7e8ea; border-color:transparent; color:#0b0c0d; font-weight:600; }
+      .btn.primary:hover { filter:brightness(.94); }
       .btn.wide { width:100%; }
       .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:8px; }
-      .out { margin:12px 18px 20px; background:#0b0f15; border:1px solid #1f2630; border-radius:12px; padding:13px 14px;
+      .out { margin:12px 18px 20px; background:#0e0f11; border:1px solid #25282c; border-radius:12px; padding:13px 14px;
              font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; color:#c9d1d9; white-space:pre-wrap; line-height:1.55; min-height:22px; }
-      .out .ok { color:#58c96b; } .out .bad { color:#f06a5a; } .out .mut { color:#6e7a85; }
+      .out .ok { color:#cfd3d7; } .out .bad { color:#b58a84; } .out .mut { color:#6b6f75; }
     </style>
     <div class="bar">
       <div class="brand">Q</div>

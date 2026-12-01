@@ -1,30 +1,46 @@
-# patches/ — Tier 0 engine patches (scaffold)
+# patches/ — Tier 0 (engine) source patches
 
-This directory is where Quark's **Tier 0** lives: patches against the Chromium C++ source that
-produce fingerprint values *at the engine level*, leaving no runtime JavaScript trace for a detector
-to find. See [`docs/architecture.md`](../docs/architecture.md) for why this tier exists.
+**Status: foundation, not a finished engine.** These are the real starting
+materials for Quark's Tier 0 — the engine/core layer where the last tells no
+page-side JS can touch live. They are **built locally** (see
+[`../build`](../build)); nothing here is compiled by the Rust CI, and nothing in
+Quark's shipped Tier 1 depends on it.
 
-> **Status: scaffold.** No patches are checked in yet. Tier 1 (runtime injection via `quark-launch`)
-> is what ships today. This directory defines the structure so Tier 0 can be added without
-> re-architecting anything — the fingerprint model in `quark-core` already feeds both tiers.
+## The idea
 
-## Layout (planned)
+One patched Chromium build serves **every** profile. At startup the engine reads
+the JSON profile named by `$QUARK_PROFILE` (the same `Profile` quark-core
+generates) and returns those values from *inside* the browser, so there is no
+runtime JavaScript trace for a detector to find — the difference between Tier 1
+(inject JS) and Tier 0 (be the engine).
 
-```
-patches/
-  series            # ordered list of patches to apply (quilt-style)
-  navigator/        # navigator.* and Client Hints at the Blink level
-  webgl/            # UNMASKED_* and ANGLE strings in the GPU process
-  canvas/           # deterministic, seeded canvas/audio perturbation
-  timezone-locale/  # ICU timezone/locale without JS overrides
-  automation/       # remove the remaining automation tells
-```
+## What's here
 
-## Principle
+- **`quark/quark_profile.h` · `quark/quark_profile.cc`** — the engine-side
+  profile reader (uses Chromium `//base`). Copied to `//quark` by the build.
+- **`quark/BUILD.gn`** — builds it as `//quark:quark_profile`.
+- **`0001-navigator-platform.patch`** — a worked example: `navigator.platform`
+  served from the profile. It shows the pattern every other surface follows.
 
-Every patch must be driven by the **same `Profile`** a Tier 1 user already writes. A patch reads a
-value Quark computes (via a generated header, a config blob, or command-line switches the patched
-build understands) — it never hard-codes a fingerprint. Nothing a user configured for Tier 1 is
-thrown away at Tier 0.
+## Adding a surface (the pattern)
 
-See [`../build/README.md`](../build/README.md) for how these would be fetched, applied and compiled.
+Each fingerprint surface is a few lines:
+
+1. `#include "quark/quark_profile.h"` in the Chromium file that produces the value.
+2. Early in the getter: `const auto& p = quark::QuarkProfile::Get(); if (p.Active() && ...) return <profile value>;`
+3. Add `"//quark:quark_profile"` to that target's `deps` in its `BUILD.gn`.
+
+High-value surfaces to patch next: `userAgent`, `hardwareConcurrency`,
+`deviceMemory`, `languages`, and the WebGL `UNMASKED_VENDOR_WEBGL` /
+`UNMASKED_RENDERER_WEBGL` strings (in the GPU/ANGLE layer).
+
+## Important, honest caveats
+
+- **Patches are milestone-pinned.** Blink/Chromium file paths and the lines
+  around each hook drift between versions. `build/build.sh patch` runs
+  `git apply --check` first and **refuses with a clear message** if a patch's
+  context no longer matches — so a stale patch never silently produces a broken
+  browser. Rebasing a patch to your `QUARK_CHROMIUM_MILESTONE` is expected work.
+- **Untested until built.** A patched Chromium can only be verified by building
+  it, which needs real hardware (see [`../build`](../build)). Treat these as a
+  reviewed starting point, not a guarantee.

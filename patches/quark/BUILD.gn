@@ -1,0 +1,13 @@
+# Copyright 2026 The Quark Browser Authors. MIT License.
+#
+# The Quark Tier 0 engine module. Copied to //quark by build/build.sh. Other
+# Chromium targets depend on "//quark:quark_profile" (added by patches/*.patch)
+# to read spoofed fingerprint values from the active Quark profile.
+
+source_set("quark_profile") {
+  sources = [
+    "quark_profile.cc",
+    "quark_profile.h",
+  ]
+  deps = [ "//base" ]
+}
