@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.2.3] — 2026-12-01
+
+### Added
+
+- **Benchmark framework** (`benchmarks/`): a neutral detection probe
+  (`detect.js`) that dumps every signal a bot-detector inspects, and a scorer
+  (`scorecard.mjs`) to compare browsers side by side — run it against Quark,
+  Camoufox, BotBrowser, Puppeteer-stealth and plain Chrome to produce a real,
+  reproducible comparison (method published, not invented numbers).
+
+### Changed
+
+- **Anti-detection hardening**: the stealth script now also neutralises headless
+  tells — `outerWidth`/`outerHeight` of `0` are mirrored to the inner viewport,
+  `navigator.pdfViewerEnabled` reports `true`, and `screenY` is nudged off zero.
+- **Professionalised the README** and labelled the project **alpha** up front,
+  with an honest Tier-1-vs-engine-patch comparison and a link to the benchmarks.
+
 ## [0.2.2] — 2026-12-01
 
 ### Added

@@ -8,6 +8,7 @@
 <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
 <img alt="Engine: Rust" src="https://img.shields.io/badge/engine-Rust-b7410e.svg">
 <img alt="unsafe: forbidden" src="https://img.shields.io/badge/unsafe-forbidden-success.svg">
+<img alt="status: alpha" src="https://img.shields.io/badge/status-alpha-d29922.svg">
 </p>
 
 **A high-performance, low-footprint anti-detect browser framework — written in Rust.**
@@ -17,7 +18,7 @@ humanized mouse, keyboard **and** touch · durable sessions that stay logged in 
 proxy/VPN with leak detection · **verify real traffic actually happened** · drive it all with
 [Meridian](https://github.com/hacimertgokhan/meridian).
 
-[Install](#install) · [Quick start](#quick-start) · [Features](#features) · [Library](#use-it-from-code) · [CLI](#cli-reference) · [Docs](docs/README.md) · [Roadmap](docs/roadmap.md)
+[Install](#install) · [Quick start](#quick-start) · [Features](#features) · [Benchmarks](benchmarks/) · [Library](#use-it-from-code) · [CLI](#cli-reference) · [Docs](docs/README.md) · [Roadmap](docs/roadmap.md)
 
 <br>
 
@@ -28,6 +29,13 @@ proxy/VPN with leak detection · **verify real traffic actually happened** · dr
 </div>
 
 ---
+
+> ### ⚗️ Alpha — built in the open
+> Quark is in **active, early development**. The Tier 1 runtime-injection engine below works today and every feature
+> here is covered by tests (80+ unit/integration plus live checks against real Chrome). But the project is young:
+> APIs may shift, the [Tier 2 patched engine](docs/roadmap.md) that closes the last engine-level detection gap is still
+> scaffolding, and the [benchmarks](benchmarks/) are a framework to fill, not a finished leaderboard. Feedback, issues
+> and PRs are very welcome.
 
 ## Why Quark
 
@@ -317,7 +325,7 @@ All crates are `#![forbid(unsafe_code)]`. See [architecture](docs/architecture.m
 
 ## Tested, end to end
 
-- **80 unit + integration tests** across every crate — generation determinism, the consistency checker catching real
+- **81 unit + integration tests** across every crate — generation determinism, the consistency checker catching real
   contradictions, leak auditing, IPv6 bracketing, humanized typing & touch gestures, lossless cookie round-trips
   (Secure/`__Secure-` prefix preserved), device-identity stability, proxy-URL parsing, fake-media flags, the Y4M writer,
   traffic-trace verdicts, the app's HTTP request parsing and identity mapping, browser-download platform logic, builder,
@@ -344,6 +352,21 @@ QUARK_TEST_BROWSER=/path/to/chrome cargo test -p quark-launch --test session  # 
 QUARK_TEST_BROWSER=/path/to/chrome cargo test -p quark-launch --test media    # fake camera really plays
 cargo bench -p quark-core
 ```
+
+## How it compares
+
+Quark lives alongside [Camoufox](https://github.com/daijro/camoufox) and BotBrowser. The honest picture:
+
+- **Tier 1 (today)** — runtime injection + launch hardening. Quark neutralises the common and mid-tier tells
+  (`webdriver`, `HeadlessChrome`, zero `outerWidth`, empty plugins, permission/notification contradictions, GPU↔OS
+  mismatches, timezone↔IP) and keeps every signal internally consistent.
+- **Tier 2 (scaffolded)** — Camoufox and BotBrowser patch the **engine**, so they also beat the last few tells no JS
+  injection can hide (CDP presence, some timing oracles). Quark's [patched-engine tier](docs/roadmap.md) exists to close
+  that gap; until it lands, that is Quark's known limitation — and why it's **alpha**.
+
+The [`benchmarks/`](benchmarks/) folder has a neutral probe ([`detect.js`](benchmarks/detect.js)) and a scorer
+([`scorecard.mjs`](benchmarks/scorecard.mjs)) you run against each browser to generate a real, reproducible comparison —
+we publish the method, not invented numbers.
 
 ## Responsible use
 

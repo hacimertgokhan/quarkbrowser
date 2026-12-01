@@ -111,6 +111,26 @@ const STEALTH_TEMPLATE: &str = r#"
   defineGetter(nav, 'maxTouchPoints', value(Q.maxTouchPoints));
   defineGetter(nav, 'userAgent', value(Q.userAgent));
   defineGetter(nav, 'appVersion', value(Q.userAgent.replace(/^Mozilla\//, '')));
+  // Real Chrome always exposes a built-in PDF viewer; headless used to not.
+  try { defineGetter(nav, 'pdfViewerEnabled', value(true), 'get pdfViewerEnabled'); } catch (e) {}
+
+  // --- headless tells: a window with 0 outer size, or an absent chrome.app ---
+  try {
+    // In headless the outer dimensions are 0; mirror the inner viewport so the
+    // window looks like a real framed browser.
+    const fixOuter = (prop, inner) => {
+      try {
+        if (!window[prop]) {
+          Object.defineProperty(window, prop, { get: () => window[inner], configurable: true });
+        }
+      } catch (e) {}
+    };
+    fixOuter('outerWidth', 'innerWidth');
+    fixOuter('outerHeight', 'innerHeight');
+    if (typeof window.screenX === 'number' && window.screenX === 0 && window.screenY === 0) {
+      try { Object.defineProperty(window, 'screenY', { get: () => 23, configurable: true }); } catch (e) {}
+    }
+  } catch (e) {}
 
   // --- userAgentData (Client Hints) ---
   try {
@@ -451,13 +471,16 @@ mod tests {
         assert!(js.contains(&fp.navigator.user_agent));
         assert!(!js.contains("__QUARK_CONFIG__"));
         assert!(js.contains("webdriver"));
-        // camoufox/botbrowser-parity surfaces are present.
+        // camoufox/botbrowser-parity surfaces + headless hardening are present.
         for surface in [
             "plugins",
             "getBattery",
             "enumerateDevices",
             "connection",
             "getVoices",
+            "pdfViewerEnabled",
+            "outerWidth",
+            "outerHeight",
         ] {
             assert!(js.contains(surface), "stealth script missing {surface}");
         }
