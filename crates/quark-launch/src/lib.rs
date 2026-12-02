@@ -63,6 +63,11 @@ pub struct LaunchOptions {
     pub executable: Option<PathBuf>,
     /// Run without a visible window. (Screen automation needs a visible window.)
     pub headless: bool,
+    /// Visible, interactive window: let the real window drive the viewport
+    /// (skip fixed device-metrics emulation and maximize on launch) so resizing
+    /// and fullscreen behave normally. Ignored for mobile profiles, which keep
+    /// their emulated viewport.
+    pub responsive: bool,
     /// Remote debugging port; 0 = pick a free one.
     pub port: u16,
     /// Keep the user-data directory after the browser exits.
@@ -119,6 +124,7 @@ pub struct LaunchedBrowser {
     pub device_digest: String,
     page_session: String,
     keep_user_data: bool,
+    responsive: bool,
     child: Child,
     cdp: CdpClient,
 }
@@ -209,24 +215,25 @@ impl LaunchedBrowser {
         // Connect to the DevTools endpoint. If the requested port never answers
         // (e.g. Chrome picked a different one, or the box is slow), fall back to
         // the port Chrome actually wrote to DevToolsActivePort.
-        let (ws_endpoint, mut cdp, port) = match connect_cdp("127.0.0.1", port, Duration::from_secs(30)) {
-            Ok((ws, cdp)) => (ws, cdp, port),
-            Err(first) => match read_devtools_port(&user_data_dir).filter(|p| *p != port) {
-                Some(actual) => {
-                    let (ws, cdp) = connect_cdp("127.0.0.1", actual, Duration::from_secs(10))?;
-                    (ws, cdp, actual)
-                }
-                None => {
-                    // Surface the browser's own error, and whether it exited.
-                    let _ = child.kill();
-                    let hint = browser_failure_hint(&log_path, child.try_wait().ok().flatten());
-                    return Err(match hint {
-                        Some(h) => LaunchError::BrowserStartup(h),
-                        None => first,
-                    });
-                }
-            },
-        };
+        let (ws_endpoint, mut cdp, port) =
+            match connect_cdp("127.0.0.1", port, Duration::from_secs(30)) {
+                Ok((ws, cdp)) => (ws, cdp, port),
+                Err(first) => match read_devtools_port(&user_data_dir).filter(|p| *p != port) {
+                    Some(actual) => {
+                        let (ws, cdp) = connect_cdp("127.0.0.1", actual, Duration::from_secs(10))?;
+                        (ws, cdp, actual)
+                    }
+                    None => {
+                        // Surface the browser's own error, and whether it exited.
+                        let _ = child.kill();
+                        let hint = browser_failure_hint(&log_path, child.try_wait().ok().flatten());
+                        return Err(match hint {
+                            Some(h) => LaunchError::BrowserStartup(h),
+                            None => first,
+                        });
+                    }
+                },
+            };
         let page_session = cdp.attach_first_page()?;
 
         let mut browser = Self {
@@ -238,6 +245,7 @@ impl LaunchedBrowser {
             device_digest: quark_core::session::device_digest(profile),
             page_session,
             keep_user_data: opts.keep_user_data,
+            responsive: opts.responsive,
             child,
             cdp,
         };
@@ -556,19 +564,23 @@ impl LaunchedBrowser {
             s,
         );
 
-        // Device metrics (viewport + DPR + mobile flag).
-        self.soft(
-            "Emulation.setDeviceMetricsOverride",
-            json!({
-                "width": fp.screen.inner_width,
-                "height": fp.screen.inner_height,
-                "deviceScaleFactor": fp.screen.device_pixel_ratio,
-                "mobile": n.ua_mobile,
-                "screenWidth": fp.screen.width,
-                "screenHeight": fp.screen.height
-            }),
-            s,
-        );
+        // Device metrics (viewport + DPR + mobile flag). In an interactive
+        // desktop session, leave the viewport alone so the real window drives
+        // layout — otherwise resizing and fullscreen cannot change the page.
+        if !(self.responsive && !n.ua_mobile) {
+            self.soft(
+                "Emulation.setDeviceMetricsOverride",
+                json!({
+                    "width": fp.screen.inner_width,
+                    "height": fp.screen.inner_height,
+                    "deviceScaleFactor": fp.screen.device_pixel_ratio,
+                    "mobile": n.ua_mobile,
+                    "screenWidth": fp.screen.width,
+                    "screenHeight": fp.screen.height
+                }),
+                s,
+            );
+        }
 
         self.soft(
             "Emulation.setTimezoneOverride",
@@ -634,8 +646,8 @@ impl LaunchedBrowser {
     }
 
     /// Register an extra script to run on every new document (in addition to the
-    /// stealth bundle) — used by the app shell to inject its control toolbar.
-    /// It also runs in the *current* document so it applies immediately.
+    /// stealth bundle). It also runs in the *current* document so it applies
+    /// immediately.
     pub fn add_init_script(&mut self, source: &str) -> Result<()> {
         let s = self.page_session.clone();
         self.cdp.send(
@@ -704,10 +716,16 @@ pub fn build_args(
     a.push("--no-service-autorun".into());
     a.push("--password-store=basic".into());
     a.push("--use-mock-keychain".into());
-    a.push(format!(
-        "--window-size={},{}",
-        fp.screen.inner_width, fp.screen.inner_height
-    ));
+    if opts.responsive && !n.ua_mobile {
+        // Interactive desktop window: start maximized and let the window size
+        // drive the viewport. Mobile profiles keep a fixed device viewport.
+        a.push("--start-maximized".into());
+    } else {
+        a.push(format!(
+            "--window-size={},{}",
+            fp.screen.inner_width, fp.screen.inner_height
+        ));
+    }
     a.push(format!("--user-agent={}", n.user_agent));
     a.push(format!("--lang={}", profile.geo.locale));
     a.push(format!("--accept-lang={}", n.languages.join(",")));
@@ -899,13 +917,18 @@ fn browser_failure_hint(log_path: &Path, exit: Option<std::process::ExitStatus>)
 
     let mut hint = String::new();
     let low = log.to_ascii_lowercase();
-    if low.contains("no usable sandbox") || low.contains("namespace sandbox") || low.contains("setuid sandbox") {
+    if low.contains("no usable sandbox")
+        || low.contains("namespace sandbox")
+        || low.contains("setuid sandbox")
+    {
         hint.push_str(
             "The browser's sandbox could not start (common on Linux). Pass --no-sandbox \
              (Quark does this automatically for its own downloaded Chrome).\n",
         );
     }
-    if low.contains("error while loading shared libraries") || low.contains("cannot open shared object") {
+    if low.contains("error while loading shared libraries")
+        || low.contains("cannot open shared object")
+    {
         hint.push_str(
             "A system library is missing. On Debian/Ubuntu install Chrome's deps, e.g.:\n  \
              sudo apt-get install -y libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2\n",
@@ -962,12 +985,20 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let log = dir.join("err.log");
 
-        std::fs::write(&log, "Foo\n[ERROR] No usable sandbox! Update your kernel\nBar").unwrap();
+        std::fs::write(
+            &log,
+            "Foo\n[ERROR] No usable sandbox! Update your kernel\nBar",
+        )
+        .unwrap();
         let h = browser_failure_hint(&log, None).unwrap();
         assert!(h.contains("--no-sandbox"), "sandbox hint: {h}");
         assert!(h.contains("No usable sandbox"), "includes browser output");
 
-        std::fs::write(&log, "error while loading shared libraries: libnss3.so: cannot open").unwrap();
+        std::fs::write(
+            &log,
+            "error while loading shared libraries: libnss3.so: cannot open",
+        )
+        .unwrap();
         let h = browser_failure_hint(&log, None).unwrap();
         assert!(h.contains("libnss3"), "missing-lib hint: {h}");
 

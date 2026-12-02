@@ -100,7 +100,9 @@ fn install_linux() -> Result<()> {
     println!("Installed Quark Browser into your applications menu.");
     println!("  launcher : {}", desktop.display());
     println!("  icon     : {}", icon_path.display());
-    println!("Open it from your app menu, or run `quark` in a terminal. Remove with `quark uninstall`.");
+    println!(
+        "Open it from your app menu, or run `quark` in a terminal. Remove with `quark uninstall`."
+    );
     Ok(())
 }
 

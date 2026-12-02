@@ -115,7 +115,9 @@ pub fn download(progress: impl Fn(&str)) -> Result<PathBuf> {
     }
     std::fs::create_dir_all(&dest)?;
 
-    progress(&format!("Downloading Chrome {version} ({plat}) — this is a one-time ~150 MB fetch…"));
+    progress(&format!(
+        "Downloading Chrome {version} ({plat}) — this is a one-time ~150 MB fetch…"
+    ));
     let zip_path = dest.join("chrome.zip");
     download_to_file(&url, &zip_path, &progress)?;
 
@@ -172,8 +174,8 @@ fn download_to_file(url: &str, path: &Path, progress: &impl Fn(&str)) -> Result<
 
 fn extract_zip(zip_path: &Path, dest: &Path) -> Result<()> {
     let file = std::fs::File::open(zip_path)?;
-    let mut archive = zip::ZipArchive::new(file)
-        .map_err(|e| LaunchError::Fetch(format!("bad zip: {e}")))?;
+    let mut archive =
+        zip::ZipArchive::new(file).map_err(|e| LaunchError::Fetch(format!("bad zip: {e}")))?;
     for i in 0..archive.len() {
         let mut entry = archive
             .by_index(i)
@@ -224,8 +226,14 @@ mod tests {
 
     #[test]
     fn binary_paths_match_cft_layout() {
-        assert_eq!(binary_rel("linux64"), PathBuf::from("chrome-linux64/chrome"));
-        assert_eq!(binary_rel("win64"), PathBuf::from("chrome-win64/chrome.exe"));
+        assert_eq!(
+            binary_rel("linux64"),
+            PathBuf::from("chrome-linux64/chrome")
+        );
+        assert_eq!(
+            binary_rel("win64"),
+            PathBuf::from("chrome-win64/chrome.exe")
+        );
         assert!(binary_rel("mac-arm64")
             .to_string_lossy()
             .ends_with("Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"));

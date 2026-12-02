@@ -6,16 +6,30 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.3.1] — 2026-12-02
+
+### Changed
+
+- **Real browser chrome, no overlay.** `quark app` no longer injects a toolbar
+  over every page. The dashboard is a normal tab; sites open with the browser's
+  native tabs and address bar, so page content is never covered.
+- **Responsive and fullscreen fixed.** Interactive desktop sessions now start
+  maximized and skip fixed viewport emulation, so resizing the window and going
+  fullscreen actually reflow the page. Mobile profiles keep their emulated
+  viewport.
+- **Cleaner dashboard** in a green palette, with **toast notifications** for
+  identity changes, leak checks, traffic verification and sessions, and an
+  icon-only GitHub link.
+
 ## [0.3.0] — 2026-12-02
 
 ### Changed
 
-- **New app UI** — the dashboard and the integrated toolbar are rebuilt in the
-  spirit of the Zeslee layout: a centered hero, generous white space, soft
-  rounded cards and a clean nav. The colour palette now comes from ikas
-  (`#3034ff` indigo primary, `#121926` ink, `#f8fafc` paper, `#e3e8ef` borders),
-  with light theme panels and a dark result console. Icons use ikas' thin,
-  rounded stroke style, and the app icon reuses the ikas mark.
+- **New app UI** — the dashboard and the integrated toolbar are rebuilt around a
+  centered hero, generous white space, soft rounded cards and a clean nav. The
+  colour system is indigo on paper (`#3034ff` primary, `#121926` ink, `#f8fafc`
+  background, `#e3e8ef` borders), with light theme panels and a dark result
+  console. Icons use a thin, rounded stroke style and the app icon is refreshed.
 - The dashboard is now responsive, with anchored sections (Identity, Network,
   Session), a feature strip and subtle motion that respects reduced-motion.
 

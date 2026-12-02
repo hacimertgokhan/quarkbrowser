@@ -63,9 +63,9 @@ Want it as a proper app in your menu / Launchpad? Run **`quark install`** (and `
 one-line installer below does this for you and **verifies the release's SHA-256 checksum** before installing.
 
 No browser installed? **Quark downloads one for you** (a pinned Chrome-for-Testing into `~/.quark-browsers`, one time)
-and opens. You land on a dashboard with an **integrated toolbar** that rides along on every page — a URL bar, an
-identity switcher (OS / device / country / seed), WebRTC and IP-stack toggles, and one-click **leak** and
-**traffic-verify** checks. Everything in English, no terminal required.
+and opens. You land on a **Quark dashboard tab** — identity (OS / device / country / seed), WebRTC and IP-stack
+toggles, and one-click **leak** and **traffic-verify** checks. Sites open in normal browser tabs with the browser's
+native chrome, so the page is never covered by an overlay. Everything in English, no terminal required.
 
 Prefer the command line? `quark` (no arguments) opens the same app; every subcommand below is still there.
 
@@ -141,11 +141,11 @@ Same page, same machine, as a Turkish Android phone and a US Mac — one tool, t
 
 ## Features
 
-#### Standalone app with an integrated toolbar
-`quark app` (the default with no arguments) opens a hardened browser with a Quark toolbar injected into **every page** —
-URL bar, identity switcher, WebRTC / IP-stack toggles, and one-click leak / traffic-verify — plus a dashboard home page,
-all served by a tiny local control server. The release binary opens a browser on double-click; the toolbar exists only
-in app mode, never in `quark launch` stealth automation. No browser installed? Quark downloads one automatically.
+#### Standalone app with a dashboard
+`quark app` (the default with no arguments) opens a hardened browser and a **Quark dashboard tab** — identity switcher,
+WebRTC / IP-stack toggles, and one-click leak / traffic-verify — all served by a tiny local control server. Browsing uses
+the real browser chrome (tabs, address bar, resize, fullscreen); nothing is injected over the page. The release binary
+opens it on double-click. No browser installed? Quark downloads one automatically.
 
 #### Fingerprint — one coherent, seeded identity
 Drives `navigator` + `userAgentData` (Client Hints), screen/DPR, WebGL `UNMASKED_*`, the **WebGPU adapter**, hardware,
@@ -293,7 +293,7 @@ let typed  = typing::type_text_seeded("hello world", &b, 7);   // includes typos
 
 | Command | What it does |
 |---|---|
-| `quark app` | Open the standalone browser with its integrated toolbar (the default with no arguments) |
+| `quark app` | Open the standalone browser with its dashboard (the default with no arguments) |
 | `quark install` / `uninstall` | Register / remove Quark as a desktop app (menu entry, icon) |
 | `quark doctor` | Check platform + find a Chromium-family browser |
 | `quark generate` | Generate a consistent profile (`--os --device --country --seed --webrtc --ip-version`) |
@@ -319,7 +319,7 @@ let typed  = typing::type_text_seeded("hello world", &b, 7);   // includes typos
 | [`quark-core`](crates/quark-core) | Fingerprint model, generation, **consistency**, geo, **proxy** (URL parse), behaviour, **motion**/**typing**/**touch**, network, **leak audit**, **durable sessions** (cookie jar + device identity), **media** (fake camera/mic), **traffic verification**, `ProfileBuilder`, stealth-script generation. No I/O. |
 | [`quark-cdp`](crates/quark-cdp) | Minimal synchronous Chrome DevTools Protocol client. |
 | [`quark-launch`](crates/quark-launch) | Browser discovery, hardened + de-Googled launch, CDP overrides, runtime controls. |
-| [`quark-cli`](crates/quark-cli) | The `quark` binary — all subcommands **and the standalone app shell** (integrated toolbar + local control server). |
+| [`quark-cli`](crates/quark-cli) | The `quark` binary — all subcommands **and the standalone app shell** (dashboard + local control server). |
 
 All crates are `#![forbid(unsafe_code)]`. See [architecture](docs/architecture.md) for the honest two-tier design
 (runtime injection now, engine patching scaffolded under [`patches/`](patches) and [`build/`](build)).

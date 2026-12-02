@@ -27,6 +27,26 @@ fn has_core_flags() {
 }
 
 #[test]
+fn responsive_desktop_maximizes_instead_of_fixing_size() {
+    let profile = generate::profile("t", Os::Windows, DeviceKind::Desktop, Geo::new_york(), 1);
+    let mut opts = LaunchOptions::default();
+    opts.responsive = true;
+    let a = build_args(&profile, &opts, Path::new("/tmp/quark-test"), 9222);
+    assert!(a.contains(&"--start-maximized".to_string()));
+    assert!(!a.iter().any(|f| f.starts_with("--window-size=")));
+}
+
+#[test]
+fn responsive_mobile_keeps_fixed_viewport() {
+    let profile = generate::profile("t", Os::Android, DeviceKind::Mobile, Geo::new_york(), 1);
+    let mut opts = LaunchOptions::default();
+    opts.responsive = true;
+    let a = build_args(&profile, &opts, Path::new("/tmp/quark-test"), 9222);
+    assert!(a.iter().any(|f| f.starts_with("--window-size=")));
+    assert!(!a.contains(&"--start-maximized".to_string()));
+}
+
+#[test]
 fn strips_automation_signal() {
     let a = args_for(|_| {});
     assert!(a.contains(&"--disable-blink-features=AutomationControlled".to_string()));

@@ -7,16 +7,15 @@
 <style>
   :root {
     color-scheme: light;
-    /* ikas palette */
-    --bg:#f8fafc; --bg2:#f1f5f9; --surface:#ffffff; --surface2:#f8fafc;
-    --ink:#121926; --text:#364152; --body:#4b5565; --muted:#697586; --faint:#808082;
-    --line:#e3e8ef; --line2:#cdd5df;
-    --primary:#3034ff; --primary-600:#2c30de; --primary-700:#2427c4;
-    --primary-soft:#eef0ff; --accent:#6f55ff; --accent-soft:#a3a6ff;
-    --ok:#12805c; --ok-bg:#e6f6ef; --bad:#c2403a; --bad-bg:#fdeceb; --warn:#a86a12;
-    --ring:rgba(48,52,255,.18);
-    --shadow:0 1px 2px rgba(18,25,38,.04), 0 12px 30px -18px rgba(18,25,38,.22);
-    --radius:18px;
+    --bg:#f6f7f1; --bg2:#eef1e5; --surface:#ffffff; --surface2:#f8f9f4;
+    --ink:#171a14; --text:#39402f; --body:#4b5540; --muted:#6b7360; --faint:#8b937f;
+    --line:#e0e4d6; --line2:#cdd5bb;
+    --green:#5f7a47; --green-600:#4e6639; --green-soft:#eef2e3;
+    --lime:#cce85f; --lime-600:#bad749; --lime-soft:#f3f8d9;
+    --ok:#3f7d3a; --bad:#b23b32; --warn:#a86a12;
+    --ring:rgba(95,122,71,.20);
+    --shadow:0 1px 2px rgba(23,26,20,.04), 0 10px 28px -20px rgba(23,26,20,.30);
+    --radius:16px;
   }
   * { box-sizing:border-box; margin:0; padding:0; }
   html { scroll-behavior:smooth; }
@@ -24,198 +23,206 @@
     font:15px/1.6 "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     color:var(--text); min-height:100vh; -webkit-font-smoothing:antialiased;
     background:
-      radial-gradient(900px 520px at 50% -8%, rgba(48,52,255,.10), transparent 60%),
-      radial-gradient(720px 480px at 88% 8%, rgba(111,85,255,.08), transparent 62%),
+      radial-gradient(820px 420px at 18% -10%, rgba(204,232,95,.22), transparent 62%),
+      radial-gradient(680px 420px at 92% 0%, rgba(95,122,71,.10), transparent 60%),
       linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
     background-attachment:fixed;
   }
-  ::selection { background:rgba(48,52,255,.16); }
-  a { color:var(--primary); text-decoration:none; }
-  a:hover { color:var(--primary-600); }
+  ::selection { background:rgba(204,232,95,.5); }
+  a { color:var(--green); text-decoration:none; }
+  a:hover { color:var(--green-600); }
+  svg { display:block; }
 
-  /* ---- top nav ---- */
-  .nav {
+  /* ---- app bar ---- */
+  .appbar {
     position:sticky; top:0; z-index:20;
-    display:flex; align-items:center; gap:18px;
-    max-width:1120px; margin:0 auto; padding:16px 24px;
-    background:rgba(248,250,252,.82); backdrop-filter:saturate(1.4) blur(14px);
+    background:rgba(246,247,241,.86); backdrop-filter:saturate(1.4) blur(14px);
     border-bottom:1px solid transparent;
   }
-  .nav.scrolled { border-bottom-color:var(--line); }
-  .brand { display:flex; align-items:center; gap:10px; color:var(--ink); font-weight:700; font-size:17px; letter-spacing:-.2px; }
-  .mark {
-    width:32px; height:32px; border-radius:9px; display:grid; place-items:center;
-    background:var(--primary); color:#fff; flex:0 0 auto;
-    box-shadow:0 6px 16px -6px rgba(48,52,255,.7);
-  }
-  .mark svg { width:16px; height:16px; display:block; }
-  .brand .wordmark { letter-spacing:-.4px; }
-  .brand .tag { font-size:11px; font-weight:600; color:var(--muted); border:1px solid var(--line2);
-    border-radius:999px; padding:1px 8px; margin-left:2px; }
-  .links { display:flex; align-items:center; gap:4px; margin-left:8px; }
-  .links a { color:var(--body); font-size:13.5px; font-weight:500; padding:7px 11px; border-radius:9px; }
-  .links a:hover { background:var(--surface); color:var(--ink); }
-  .nav .spacer { flex:1 1 auto; }
-  .status-pill { display:inline-flex; align-items:center; gap:7px; height:32px; padding:0 12px;
+  .appbar.scrolled { border-bottom-color:var(--line); }
+  .appbar-in { display:flex; align-items:center; gap:16px; max-width:1180px; margin:0 auto; padding:13px 24px; }
+  .brand { display:flex; align-items:center; gap:10px; color:var(--ink); font-weight:750; font-size:17px; letter-spacing:-.3px; }
+  .mark { width:32px; height:32px; border-radius:9px; display:grid; place-items:center;
+    background:linear-gradient(145deg, #d9f07d, var(--lime-600)); color:var(--ink); flex:0 0 auto;
+    box-shadow:0 5px 14px -7px rgba(95,122,71,.8), inset 0 1px 0 rgba(255,255,255,.5); }
+  .mark svg { width:16px; height:16px; }
+  .brand .muted { color:var(--muted); font-weight:600; }
+  .nav { display:flex; align-items:center; gap:2px; margin-left:10px; }
+  .nav a { color:var(--body); font-size:13.5px; font-weight:550; padding:7px 11px; border-radius:8px; }
+  .nav a:hover { background:var(--surface); color:var(--ink); }
+  .appbar .spacer { flex:1 1 auto; }
+  .pill { display:inline-flex; align-items:center; gap:7px; height:32px; padding:0 12px;
     border:1px solid var(--line); background:var(--surface); border-radius:999px;
-    font-size:12.5px; font-weight:600; color:var(--body); }
-  .status-pill i { width:7px; height:7px; border-radius:50%; background:#17b26a; box-shadow:0 0 0 3px rgba(23,178,106,.16); }
-  .ghost { display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 14px; border-radius:10px;
-    border:1px solid var(--line2); background:var(--surface); color:var(--ink); font-size:13px; font-weight:600; }
-  .ghost:hover { border-color:var(--muted); color:var(--ink); }
+    font-size:12.5px; font-weight:650; color:var(--body); }
+  .pill i { width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px rgba(63,125,58,.16); }
+  .icon-btn { display:grid; place-items:center; width:34px; height:34px; border-radius:9px;
+    border:1px solid var(--line); background:var(--surface); color:var(--body); transition:.14s ease; }
+  .icon-btn:hover { border-color:var(--line2); background:var(--surface2); color:var(--ink); }
+  @media (max-width:720px){ .nav { display:none; } .pill { display:none; } }
 
   /* ---- layout ---- */
-  .wrap { max-width:1000px; margin:0 auto; padding:0 24px 64px; }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 24px 56px; }
 
-  /* ---- hero ---- */
-  .hero { text-align:center; padding:64px 0 40px; animation:fade .6s ease both; }
-  .eyebrow { display:inline-flex; align-items:center; gap:8px; height:30px; padding:0 13px;
-    border:1px solid var(--line); background:var(--surface); border-radius:999px;
-    font-size:12.5px; font-weight:600; color:var(--body); box-shadow:var(--shadow); }
-  .eyebrow svg { color:var(--primary); }
-  .eyebrow b { color:var(--primary); font-weight:700; }
-  h1 { font-size:clamp(34px, 5.4vw, 52px); line-height:1.08; letter-spacing:-1.6px; font-weight:800;
-    color:var(--ink); margin:22px auto 0; max-width:760px; }
-  h1 .accent { background:linear-gradient(100deg, var(--primary) 0%, var(--accent) 100%);
-    -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .sub { color:var(--muted); font-size:16.5px; max-width:560px; margin:16px auto 0; line-height:1.6; }
+  .page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; padding:40px 0 0; }
+  .kicker { font-size:11.5px; font-weight:700; letter-spacing:.9px; text-transform:uppercase; color:var(--green); }
+  h1 { font-size:clamp(28px, 3.4vw, 36px); line-height:1.1; letter-spacing:-1px; font-weight:800; color:var(--ink); margin-top:8px; }
+  .lede { color:var(--muted); font-size:14.5px; margin-top:7px; max-width:560px; }
 
-  .omni {
-    display:flex; align-items:center; gap:10px; height:60px; max-width:640px;
-    margin:30px auto 0; padding:0 8px 0 18px;
-    background:var(--surface); border:1px solid var(--line2); border-radius:16px;
-    box-shadow:var(--shadow); transition:.16s ease;
-  }
-  .omni:focus-within { border-color:var(--primary); box-shadow:0 0 0 4px var(--ring), var(--shadow); }
-  .omni .lead { color:var(--muted); flex:0 0 auto; display:grid; place-items:center; }
-  .omni input { flex:1; height:100%; border:0; outline:0; background:transparent; color:var(--ink);
-    font-size:16px; font-family:inherit; }
+  .omni { display:flex; align-items:center; gap:10px; height:54px; margin-top:24px; padding:0 7px 0 16px;
+    background:var(--surface); border:1px solid var(--line2); border-radius:14px; box-shadow:var(--shadow); transition:.15s ease; }
+  .omni:focus-within { border-color:var(--green); box-shadow:0 0 0 4px var(--ring), var(--shadow); }
+  .omni .lead { color:var(--muted); flex:0 0 auto; }
+  .omni input { flex:1; height:100%; border:0; outline:0; background:transparent; color:var(--ink); font-size:15.5px; font-family:inherit; }
   .omni input::placeholder { color:var(--faint); }
-  .omni button { height:44px; padding:0 22px; border:0; border-radius:11px; cursor:pointer;
-    font-size:14.5px; font-weight:700; font-family:inherit; color:#fff;
-    background:var(--primary); box-shadow:0 8px 18px -10px rgba(48,52,255,.9); transition:.15s; }
-  .omni button:hover { background:var(--primary-600); }
+  .omni button { height:40px; padding:0 20px; border:0; border-radius:10px; cursor:pointer;
+    font-size:14px; font-weight:750; font-family:inherit; color:var(--ink); background:var(--lime);
+    box-shadow:0 6px 16px -10px rgba(95,122,71,.9); transition:.14s ease; }
+  .omni button:hover { background:var(--lime-600); }
   .omni button:active { transform:scale(.985); }
 
-  .chips { display:flex; flex-wrap:wrap; justify-content:center; gap:9px; margin:18px 0 0; }
-  .chip { display:inline-flex; align-items:center; gap:7px; height:32px; padding:0 13px; border-radius:999px;
-    border:1px solid var(--line); background:var(--surface); color:var(--body); font-size:12.5px; font-weight:500; }
-  .chip svg { color:var(--primary); flex:0 0 auto; }
-  .chip.ip svg { color:var(--primary); }
-  .chip.ok svg { color:var(--ok); }
-  .chip.warn { border-color:#f3d6a2; background:#fdf6e9; color:#8a5a10; } .chip.warn svg { color:#c98414; }
+  /* ---- stats ---- */
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:18px; }
+  @media (max-width:720px){ .stats { grid-template-columns:1fr; } }
+  .stat { display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--line);
+    border-radius:13px; padding:13px 15px; box-shadow:var(--shadow); min-width:0; }
+  .stat .si { width:34px; height:34px; border-radius:9px; display:grid; place-items:center; flex:0 0 auto;
+    background:var(--green-soft); color:var(--green); }
+  .stat .sl { font-size:11px; font-weight:650; letter-spacing:.4px; text-transform:uppercase; color:var(--muted); }
+  .stat .sv { font-size:13.5px; font-weight:650; color:var(--ink); margin-top:1px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-  /* ---- card grid ---- */
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:44px; }
-  @media (max-width:720px){ .grid{ grid-template-columns:1fr; } }
-  .card {
-    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
-    padding:22px; box-shadow:var(--shadow); transition:.18s ease;
-    animation:fade .6s ease both;
-  }
-  .card:hover { border-color:var(--line2); box-shadow:0 1px 2px rgba(18,25,38,.04), 0 18px 40px -24px rgba(18,25,38,.3); }
-  .card h2 { display:flex; align-items:center; gap:11px; font-size:15px; font-weight:700; color:var(--ink); letter-spacing:-.2px; }
-  .card h2 .i { width:34px; height:34px; border-radius:10px; display:grid; place-items:center;
-    background:var(--primary-soft); color:var(--primary); flex:0 0 auto; }
-  .card h2 .i svg { width:17px; height:17px; }
-  .card p.lead { color:var(--muted); font-size:13px; margin:10px 0 16px; line-height:1.55; }
-  .card.span2 { grid-column:1 / -1; }
+  /* ---- cards ---- */
+  .grid { display:grid; grid-template-columns:repeat(12,1fr); gap:16px; margin-top:16px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px; box-shadow:var(--shadow); }
+  .card.c7 { grid-column:span 7; } .card.c5 { grid-column:span 5; }
+  #session { order:1; }
+  @media (max-width:860px){ .card.c7, .card.c5 { grid-column:1 / -1; } }
+  .card h2 { display:flex; align-items:center; gap:10px; font-size:14.5px; font-weight:750; color:var(--ink); letter-spacing:-.2px; }
+  .card h2 .ci { width:32px; height:32px; border-radius:9px; display:grid; place-items:center;
+    background:var(--green-soft); color:var(--green); flex:0 0 auto; }
+  .card h2 .ci svg { width:16px; height:16px; }
+  .card p.lead { color:var(--muted); font-size:12.5px; margin:9px 0 15px; line-height:1.55; }
 
-  label { display:block; font-size:12px; font-weight:600; color:var(--muted); margin:12px 0 5px; }
+  label { display:block; font-size:11.5px; font-weight:650; color:var(--muted); margin:12px 0 5px; }
   label .hint { font-weight:400; color:var(--faint); }
-  select, .fld {
-    width:100%; height:40px; border-radius:11px; border:1px solid var(--line2);
-    background:var(--surface2); color:var(--ink); padding:0 12px; font-size:13.5px; font-family:inherit;
-    transition:.14s ease;
-  }
-  select:focus, .fld:focus { outline:0; border-color:var(--primary); background:#fff; box-shadow:0 0 0 3px var(--ring); }
+  select, .fld { width:100%; height:40px; border-radius:10px; border:1px solid var(--line2);
+    background:var(--surface2); color:var(--ink); padding:0 12px; font-size:13.5px; font-family:inherit; transition:.14s ease; }
+  select:focus, .fld:focus { outline:0; border-color:var(--green); background:#fff; box-shadow:0 0 0 3px var(--ring); }
   .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  @media (max-width:440px){ .two{ grid-template-columns:1fr; } }
+  @media (max-width:460px){ .two { grid-template-columns:1fr; } }
 
   .btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
   .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:42px; padding:0 14px;
-    border-radius:11px; border:1px solid var(--line2); background:var(--surface); color:var(--ink);
-    font-size:13.5px; font-weight:600; font-family:inherit; cursor:pointer; transition:.14s ease; }
-  .btn svg { color:var(--primary); flex:0 0 auto; }
+    border-radius:10px; border:1px solid var(--line2); background:var(--surface); color:var(--ink);
+    font-size:13.5px; font-weight:650; font-family:inherit; cursor:pointer; transition:.14s ease; }
+  .btn svg { color:var(--green); flex:0 0 auto; }
   .btn:hover { background:var(--surface2); border-color:var(--muted); }
   .btn:active { transform:scale(.985); }
-  .btn.primary { background:var(--primary); border-color:transparent; color:#fff;
-    box-shadow:0 8px 18px -12px rgba(48,52,255,.9); }
-  .btn.primary svg { color:#fff; }
-  .btn.primary:hover { background:var(--primary-600); }
+  .btn.primary { background:var(--lime); border-color:transparent; color:var(--ink);
+    box-shadow:0 6px 16px -10px rgba(95,122,71,.9); }
+  .btn.primary svg { color:var(--ink); }
+  .btn.primary:hover { background:var(--lime-600); }
   .btn.wide { width:100%; }
 
-  .out {
-    grid-column:1 / -1; background:var(--ink); border:1px solid #0b0f17; border-radius:14px;
-    padding:16px 18px; color:#cfd8e3; font-family:ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-    font-size:12.5px; white-space:pre-wrap; line-height:1.6; min-height:24px;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
-  }
-  .out .ok { color:#5ee0ab; } .out .bad { color:#ff9b95; } .out .mut { color:#7d8a9c; }
+  .status-list { display:flex; flex-direction:column; gap:2px; margin-top:4px; }
+  .status-row { display:flex; align-items:center; gap:11px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .status-row:last-child { border-bottom:0; padding-bottom:0; }
+  .status-row .sc { width:26px; height:26px; border-radius:8px; display:grid; place-items:center; flex:0 0 auto;
+    background:var(--lime-soft); color:var(--green); }
+  .status-row .st { flex:1; font-size:13px; font-weight:600; color:var(--ink); }
+  .status-row .sd { font-size:12px; color:var(--muted); }
+  .status-row .badge { font-size:11px; font-weight:700; color:var(--ok); background:#eaf4e6; border-radius:999px; padding:2px 9px; }
 
-  /* ---- feature strip ---- */
-  .features { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:30px; }
-  @media (max-width:720px){ .features{ grid-template-columns:1fr; } }
-  .feat { background:transparent; border:1px solid var(--line); border-radius:16px; padding:20px; }
-  .feat .fi { width:34px; height:34px; border-radius:10px; display:grid; place-items:center;
-    background:var(--primary-soft); color:var(--primary); margin-bottom:12px; }
-  .feat h3 { font-size:14px; font-weight:700; color:var(--ink); margin-bottom:5px; }
-  .feat p { font-size:12.5px; color:var(--muted); line-height:1.55; }
-
-  footer { margin-top:44px; text-align:center; color:var(--faint); font-size:12.5px; }
+  footer { margin-top:32px; display:flex; align-items:center; justify-content:space-between; gap:16px;
+    color:var(--faint); font-size:12.5px; flex-wrap:wrap; }
   footer a { font-weight:600; }
 
-  @keyframes fade { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
-  @media (prefers-reduced-motion:reduce){ *{ animation:none !important; scroll-behavior:auto; } }
+  /* ---- toasts ---- */
+  .toasts { position:fixed; top:74px; right:20px; z-index:60; display:flex; flex-direction:column; gap:10px;
+    width:360px; max-width:calc(100vw - 32px); pointer-events:none; }
+  .toast { pointer-events:auto; position:relative; display:flex; gap:11px; padding:13px 14px 15px;
+    background:var(--surface); border:1px solid var(--line); border-radius:13px; box-shadow:0 18px 40px -22px rgba(23,26,20,.5);
+    overflow:hidden; animation:toast-in .22s cubic-bezier(.2,.8,.3,1) both; }
+  .toast.out { animation:toast-out .18s ease both; }
+  .toast .ti { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; flex:0 0 auto;
+    background:var(--green-soft); color:var(--green); }
+  .toast.success .ti { background:#eaf4e6; color:var(--ok); }
+  .toast.error .ti { background:#fbeceb; color:var(--bad); }
+  .toast.warn .ti { background:#fbf3e2; color:var(--warn); }
+  .toast .tb { flex:1; min-width:0; }
+  .toast .tt { font-size:13px; font-weight:750; color:var(--ink); }
+  .toast .tm { font-size:12px; color:var(--muted); margin-top:2px; white-space:pre-line; line-height:1.5; word-break:break-word; }
+  .toast .tx { flex:0 0 auto; width:24px; height:24px; border:0; background:transparent; color:var(--faint);
+    border-radius:7px; cursor:pointer; display:grid; place-items:center; }
+  .toast .tx:hover { background:var(--surface2); color:var(--ink); }
+  .toast .bar { position:absolute; left:0; bottom:0; height:3px; width:100%; transform-origin:left;
+    background:var(--lime); animation:toast-bar var(--life,6s) linear forwards; }
+  .toast.success .bar { background:var(--ok); } .toast.error .bar { background:var(--bad); }
+  .toast.warn .bar { background:var(--warn); } .toast.info .bar { background:var(--green); }
+  @keyframes toast-in { from { transform:translateY(-8px) scale(.98); } to { transform:none; } }
+  @keyframes toast-out { to { opacity:0; transform:translateX(16px); } }
+  @keyframes toast-bar { to { transform:scaleX(0); } }
+  @media (max-width:520px){ .toasts { top:auto; bottom:16px; right:16px; left:16px; width:auto; } }
+
+  @media (prefers-reduced-motion:reduce){ * { animation:none !important; scroll-behavior:auto; } }
 </style>
 </head>
 <body>
-<header class="nav" id="nav">
-  <a class="brand" href="#top">
-    <span class="mark" aria-hidden="true">
-      <svg viewBox="-1 0 24 24" fill="currentColor"><path d="M21.8913 9.40464H11.1187C11.0821 9.40464 11.0469 9.39014 11.021 9.36432C10.995 9.3385 10.9804 9.30346 10.9804 9.26691V1.18496C10.9804 0.752555 10.4383 0.556688 10.1607 0.889038L-0.286989 13.3951C-0.343343 13.4626 -0.379245 13.5448 -0.390492 13.632C-0.401739 13.7191 -0.387866 13.8077 -0.350497 13.8872C-0.313128 13.9668 -0.253809 14.0341 -0.179483 14.0813C-0.105157 14.1285 -0.0188985 14.1536 0.0691963 14.1536H10.8423C10.8789 14.1537 10.9141 14.1682 10.94 14.1941C10.9658 14.22 10.9804 14.255 10.9804 14.2916V22.3735C10.9804 22.8062 11.5227 23.0021 11.8003 22.6697L22.248 10.1637C22.3045 10.0961 22.3406 10.0138 22.3519 9.92656C22.3632 9.83927 22.3493 9.75058 22.3119 9.67089C22.2744 9.5912 22.215 9.52382 22.1405 9.47666C22.066 9.4295 21.9795 9.40452 21.8913 9.40464Z"/></svg>
-    </span>
-    <span class="wordmark">Quark</span>
-    <span class="tag">beta</span>
-  </a>
-  <nav class="links">
-    <a href="#identity">Identity</a>
-    <a href="#network">Network</a>
-    <a href="#session">Session</a>
-  </nav>
-  <div class="spacer"></div>
-  <span class="status-pill"><i></i> Protected</span>
-  <a class="ghost" href="https://github.com/hacimertgokhan/quarkbrowser" target="_blank" rel="noreferrer">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-1-2.6c3.1-.3 6.4-1.5 6.4-7A5.4 5.4 0 0 0 20 4.8 5 5 0 0 0 19.9 1S18.7.7 16 2.5a13.4 13.4 0 0 0-7 0C6.3.7 5.1 1 5.1 1A5 5 0 0 0 5 4.8a5.4 5.4 0 0 0-1.5 3.7c0 5.5 3.3 6.7 6.4 7A3.4 3.4 0 0 0 9 18v3.9"/></svg>
-    GitHub
-  </a>
+<header class="appbar" id="appbar">
+  <div class="appbar-in">
+    <a class="brand" href="#top">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="-1 0 24 24" fill="currentColor"><path d="M21.8913 9.40464H11.1187C11.0821 9.40464 11.0469 9.39014 11.021 9.36432C10.995 9.3385 10.9804 9.30346 10.9804 9.26691V1.18496C10.9804 0.752555 10.4383 0.556688 10.1607 0.889038L-0.286989 13.3951C-0.343343 13.4626 -0.379245 13.5448 -0.390492 13.632C-0.401739 13.7191 -0.387866 13.8077 -0.350497 13.8872C-0.313128 13.9668 -0.253809 14.0341 -0.179483 14.0813C-0.105157 14.1285 -0.0188985 14.1536 0.0691963 14.1536H10.8423C10.8789 14.1537 10.9141 14.1682 10.94 14.1941C10.9658 14.22 10.9804 14.255 10.9804 14.2916V22.3735C10.9804 22.8062 11.5227 23.0021 11.8003 22.6697L22.248 10.1637C22.3045 10.0961 22.3406 10.0138 22.3519 9.92656C22.3632 9.83927 22.3493 9.75058 22.3119 9.67089C22.2744 9.5912 22.215 9.52382 22.1405 9.47666C22.066 9.4295 21.9795 9.40452 21.8913 9.40464Z"/></svg>
+      </span>
+      <span>Quark</span><span class="muted">Browser</span>
+    </a>
+    <nav class="nav">
+      <a href="#identity">Identity</a>
+      <a href="#network">Network</a>
+      <a href="#session">Session</a>
+    </nav>
+    <div class="spacer"></div>
+    <span class="pill"><i></i> Protected</span>
+    <a class="icon-btn" href="https://github.com/hacimertgokhan/quarkbrowser" target="_blank" rel="noreferrer" title="GitHub" aria-label="GitHub">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-1-2.6c3.1-.3 6.4-1.5 6.4-7A5.4 5.4 0 0 0 20 4.8 5 5 0 0 0 19.9 1S18.7.7 16 2.5a13.4 13.4 0 0 0-7 0C6.3.7 5.1 1 5.1 1A5 5 0 0 0 5 4.8a5.4 5.4 0 0 0-1.5 3.7c0 5.5 3.3 6.7 6.4 7A3.4 3.4 0 0 0 9 18v3.9"/></svg>
+    </a>
+  </div>
 </header>
 
 <main class="wrap" id="top">
-  <section class="hero">
-    <span class="eyebrow">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3z"/></svg>
-      Hardened identity browser <b>·</b> stealth &amp; human
-    </span>
-    <h1>One browser.<br><span class="accent">Any identity.</span></h1>
-    <p class="sub">Pick who the web sees, keep every signal consistent, and browse without leaving a fingerprint behind.</p>
-
-    <div class="omni">
-      <span class="lead"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
-      <input id="url" placeholder="Search Google or enter a URL" autofocus spellcheck="false" autocomplete="off">
-      <button id="go">Browse</button>
+  <section class="page-head">
+    <div>
+      <div class="kicker">Control center</div>
+      <h1>Quark Browser</h1>
+      <p class="lede">Shape the identity this browser presents, protect your network, and keep sessions across restarts.</p>
     </div>
+  </section>
 
-    <div class="chips">
-      <span class="chip a"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="idlbl">identity…</span></span>
-      <span class="chip ip" id="ipchip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg><span id="iplbl">exit —</span></span>
-      <span class="chip ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>webdriver hidden</span>
+  <div class="omni">
+    <span class="lead"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+    <input id="url" placeholder="Search Google or enter a URL — opens in a new tab" autofocus spellcheck="false" autocomplete="off">
+    <button id="go">Open</button>
+  </div>
+
+  <section class="stats">
+    <div class="stat">
+      <span class="si"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+      <div style="min-width:0"><div class="sl">Identity</div><div class="sv" id="idlbl">identity…</div></div>
+    </div>
+    <div class="stat">
+      <span class="si"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg></span>
+      <div style="min-width:0"><div class="sl">Exit IP</div><div class="sv" id="iplbl">—</div></div>
+    </div>
+    <div class="stat">
+      <span class="si"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><path d="M4 4l16 16"/></svg></span>
+      <div style="min-width:0"><div class="sl">WebDriver</div><div class="sv">Hidden</div></div>
     </div>
   </section>
 
   <div class="grid">
-    <div class="card" id="identity">
-      <h2><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span> Identity</h2>
+    <div class="card c7" id="identity">
+      <h2><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span> Identity</h2>
       <p class="lead">Pick who the browser claims to be. Every signal stays consistent, so sites see one believable device.</p>
       <div class="two">
         <div><label>Operating system</label><select id="os"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option><option value="android">Android</option><option value="ios">iOS</option></select></div>
@@ -231,11 +238,11 @@
       </div>
     </div>
 
-    <div class="card" id="network">
-      <h2><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg></span> Network &amp; privacy</h2>
-      <p class="lead">Stop your real IP leaking. WebRTC can expose it; pinning the IP version avoids a dual-stack mismatch.</p>
+    <div class="card c5" id="network">
+      <h2><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg></span> Network &amp; privacy</h2>
+      <p class="lead">Keep your real IP from leaking. WebRTC can expose it; pinning the IP version avoids a dual-stack mismatch.</p>
       <label>WebRTC</label>
-      <select id="webrtc"><option value="disable-non-proxied-udp">Protected — no local-IP leak (recommended)</option><option value="default">Default (can leak)</option><option value="disable-all">Fully disabled</option></select>
+      <select id="webrtc"><option value="disable-non-proxied-udp">Protected — no local-IP leak</option><option value="default">Default (can leak)</option><option value="disable-all">Fully disabled</option></select>
       <label>IP version</label>
       <select id="ipv"><option value="dual">Dual stack</option><option value="v4">Force IPv4</option><option value="v6">Force IPv6</option></select>
       <div class="btns">
@@ -244,8 +251,8 @@
       </div>
     </div>
 
-    <div class="card" id="session">
-      <h2><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></span> Session</h2>
+    <div class="card c5" id="session">
+      <h2><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></span> Session</h2>
       <p class="lead">Save your logins and restore them later — stay signed in across restarts, seen as the same device.</p>
       <div class="btns">
         <button class="btn" id="savesess"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg> Save session</button>
@@ -253,51 +260,94 @@
       </div>
     </div>
 
-    <div class="card span2">
-      <h2><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg></span> Your toolbar rides along</h2>
-      <p class="lead">Every page opens with a slim Quark toolbar — address bar, identity switcher and one-click checks. Search above to start browsing.</p>
-      <div class="out" id="out"><span class="mut">Ready. Choose an identity, then search or enter a URL to start browsing.</span></div>
+    <div class="card c7">
+      <h2><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span> Protection status</h2>
+      <p class="lead">What this session is doing for you right now.</p>
+      <div class="status-list">
+        <div class="status-row"><span class="sc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><span class="st">WebDriver signal</span><span class="badge">Hidden</span></div>
+        <div class="status-row"><span class="sc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><span class="st">WebRTC local-IP leak</span><span class="badge">Blocked</span></div>
+        <div class="status-row"><span class="sc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><span class="st">Fingerprint consistency</span><span class="badge">Coherent</span></div>
+      </div>
     </div>
   </div>
 
-  <section class="features">
-    <div class="feat">
-      <div class="fi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></div>
-      <h3>One consistent device</h3>
-      <p>OS, GPU, timezone and locale agree — no mismatch a detector can spot.</p>
-    </div>
-    <div class="feat">
-      <div class="fi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
-      <h3>No IP leak</h3>
-      <p>WebRTC is locked down and the IP stack is pinned to a single exit.</p>
-    </div>
-    <div class="feat">
-      <div class="fi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></div>
-      <h3>Sessions that persist</h3>
-      <p>Save and restore cookies so you stay signed in — as the same identity.</p>
-    </div>
-  </section>
-
-  <footer>Quark Browser · <a href="https://github.com/hacimertgokhan/quarkbrowser" target="_blank" rel="noreferrer">GitHub</a> · drive it with <a href="https://github.com/hacimertgokhan/meridian" target="_blank" rel="noreferrer">Meridian</a></footer>
+  <footer>
+    <span>Quark Browser · alpha</span>
+    <span>drive it with <a href="https://github.com/hacimertgokhan/meridian" target="_blank" rel="noreferrer">Meridian</a></span>
+  </footer>
 </main>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
 <script>
 const api = async (p,b)=>(await fetch(p,{method:b?"POST":"GET",headers:{"content-type":"application/json"},body:b?JSON.stringify(b):undefined})).json();
 const $=(id)=>document.getElementById(id);
 const esc=(s)=>String(s==null?"":s).replace(/[<&>]/g,c=>({"<":"&lt;","&":"&amp;",">":"&gt;"}[c]));
-const say=(h)=>{$("out").innerHTML=h;};
-function navigate(raw){let u=(raw||"").trim();if(!u)return;if(!/^[a-z]+:\/\//i.test(u))u=(u.includes(".")&&!u.includes(" "))?"https://"+u:"https://www.google.com/search?q="+encodeURIComponent(u);location.href=u;}
+
+const ICON = {
+  success:'<path d="M20 6L9 17l-5-5"/>',
+  error:'<path d="M18 6L6 18M6 6l12 12"/>',
+  warn:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+};
+function toast(type, title, msg, life){
+  const box = $("toasts");
+  const el = document.createElement("div");
+  el.className = "toast " + type;
+  el.style.setProperty("--life", (life||6)+"s");
+  el.innerHTML = '<span class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICON[type]||ICON.info)+'</svg></span>'
+    + '<div class="tb"><div class="tt">'+esc(title)+'</div>'+(msg?'<div class="tm">'+msg+'</div>':'')+'</div>'
+    + '<button class="tx" aria-label="Dismiss"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>'
+    + '<span class="bar"></span>';
+  box.appendChild(el);
+  const close = ()=>{ if(el.classList.contains("out"))return; el.classList.add("out"); setTimeout(()=>el.remove(),200); };
+  el.querySelector(".tx").onclick = close;
+  setTimeout(close, (life||6)*1000);
+  return close;
+}
+function navigate(raw){
+  let u=(raw||"").trim(); if(!u) return;
+  if(!/^[a-z]+:\/\//i.test(u)) u=(u.includes(".")&&!u.includes(" "))?"https://"+u:"https://www.google.com/search?q="+encodeURIComponent(u);
+  window.open(u, "_blank", "noopener");
+}
 $("go").onclick=()=>navigate($("url").value);
 $("url").addEventListener("keydown",e=>{if(e.key==="Enter")navigate($("url").value);});
-$("apply").onclick=async()=>{say('<span class="mut">Applying identity…</span>');const r=await api("/api/identity",{os:$("os").value,device:$("device").value,country:$("country").value,seed:$("seed").value?Number($("seed").value):null,webrtc:$("webrtc").value,ipVersion:$("ipv").value});say(r.ok?`<span class="ok">✓ Applied.</span> ${esc(r.summary||"")}`:`<span class="bad">✕ ${esc(r.error)}</span>`);load();};
+
+$("apply").onclick=async()=>{
+  const done=toast("info","Applying identity…","Updating every signal to match.",4);
+  const r=await api("/api/identity",{os:$("os").value,device:$("device").value,country:$("country").value,seed:$("seed").value?Number($("seed").value):null,webrtc:$("webrtc").value,ipVersion:$("ipv").value});
+  done();
+  if(r.ok) toast("success","Identity applied",esc(r.summary||""));
+  else toast("error","Couldn’t apply identity",esc(r.error));
+  load();
+};
 $("newid").onclick=()=>{$("seed").value=Math.floor(Math.random()*1e6);$("apply").click();};
-$("verify").onclick=async()=>{say('<span class="mut">Verifying…</span>');const r=await api("/api/verify");say(r.ok?`${r.verified?'<span class="ok">real traffic ✓</span>':'<span class="bad">no real traffic ✕</span>'}\nstatus ${r.status||"(opaque)"} · ${esc(r.protocol)||"?"} · TLS ${r.tls?"yes":"no"}\nhandshake ${r.handshakeOk?"yes":"NO"} · TTFB ${Math.round(r.ttfbMs)} ms\nbytes ${r.transferSize} doc + ${r.resourceBytes} sub`:`<span class="bad">✕ ${esc(r.error)}</span>`);};
-$("leak").onclick=async()=>{say('<span class="mut">Reading exit IPs…</span>');const r=await api("/api/leak");say(r.ok?`IPv4  ${esc(r.ipv4)||"(none)"}\nIPv6  ${esc(r.ipv6)||"(none)"}`+(r.dualStack?'\n<span class="bad">⚠ dual-stack — pin the IP version</span>':'\n<span class="ok">✓ single exit</span>'):`<span class="bad">✕ ${esc(r.error)}</span>`);};
-$("savesess").onclick=async()=>{const r=await api("/api/session",{action:"save"});say(r.ok?`<span class="ok">✓ Saved ${r.count} cookie(s).</span>`:`<span class="bad">✕ ${esc(r.error)}</span>`);};
-$("loadsess").onclick=async()=>{const r=await api("/api/session",{action:"load"});say(r.ok?`<span class="ok">✓ Restored ${r.count} cookie(s).</span>`:`<span class="bad">✕ ${esc(r.error)}</span>`);};
-async function load(){try{const s=await api("/api/state");$("idlbl").textContent=s.identity||"identity";$("iplbl").textContent=(s.ipv4||s.ipv6)?"exit "+(s.ipv4||s.ipv6):"exit —";$("ipchip").classList.toggle("warn",!!s.dualStack);if(s.settings){$("os").value=s.settings.os;$("device").value=s.settings.device;$("country").value=s.settings.country;$("webrtc").value=s.settings.webrtc;$("ipv").value=s.settings.ipVersion;}}catch(e){}}
-const nav=$("nav");
-addEventListener("scroll",()=>nav.classList.toggle("scrolled",scrollY>8),{passive:true});
+
+$("verify").onclick=async()=>{
+  const done=toast("info","Verifying traffic…","Checking TLS, handshake and bytes.",5);
+  const r=await api("/api/verify"); done();
+  if(!r.ok) return toast("error","Verification failed",esc(r.error));
+  const msg="status "+(r.status||"(opaque)")+" · "+(esc(r.protocol)||"?")+" · TLS "+(r.tls?"yes":"no")
+    +"\nhandshake "+(r.handshakeOk?"yes":"NO")+" · TTFB "+Math.round(r.ttfbMs)+" ms"
+    +"\nbytes "+r.transferSize+" doc + "+r.resourceBytes+" sub";
+  toast(r.verified?"success":"error", r.verified?"Real traffic verified":"No real traffic", msg, 8);
+};
+
+$("leak").onclick=async()=>{
+  const done=toast("info","Reading exit IPs…","Asking IPv4 and IPv6 endpoints.",5);
+  const r=await api("/api/leak"); done();
+  if(!r.ok) return toast("error","Leak check failed",esc(r.error));
+  const msg="IPv4  "+(esc(r.ipv4)||"(none)")+"\nIPv6  "+(esc(r.ipv6)||"(none)");
+  if(r.dualStack) toast("warn","Dual-stack exit","Two exits are visible — pin the IP version.\n"+msg,8);
+  else toast("success","Single exit","No second exit is leaking.\n"+msg,8);
+};
+
+$("savesess").onclick=async()=>{const r=await api("/api/session",{action:"save"});r.ok?toast("success","Session saved",r.count+" cookie(s) stored."):toast("error","Couldn’t save session",esc(r.error));};
+$("loadsess").onclick=async()=>{const r=await api("/api/session",{action:"load"});r.ok?toast("success","Session restored",r.count+" cookie(s) loaded."):toast("error","Couldn’t load session",esc(r.error));};
+
+async function load(){try{const s=await api("/api/state");$("idlbl").textContent=s.identity||"identity";$("iplbl").textContent=(s.ipv4||s.ipv6)||"—";if(s.settings){$("os").value=s.settings.os;$("device").value=s.settings.device;$("country").value=s.settings.country;$("webrtc").value=s.settings.webrtc;$("ipv").value=s.settings.ipVersion;}}catch(e){}}
+const bar=$("appbar");
+addEventListener("scroll",()=>bar.classList.toggle("scrolled",scrollY>8),{passive:true});
 load();
 </script>
 </body>

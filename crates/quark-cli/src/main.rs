@@ -29,7 +29,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Open the standalone Quark browser with its integrated toolbar (default).
+    /// Open the standalone Quark browser with its dashboard (default).
     App(AppArgs),
     /// Register Quark as a desktop application (menu entry / app bundle).
     Install,
@@ -413,7 +413,9 @@ impl From<DeviceArg> for DeviceKind {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    let command = cli.command.unwrap_or_else(|| Command::App(AppArgs::default()));
+    let command = cli
+        .command
+        .unwrap_or_else(|| Command::App(AppArgs::default()));
     match command {
         Command::App(a) => cmd_app(a),
         Command::Install => install::install(),
@@ -462,10 +464,17 @@ fn cmd_session(jar_path: PathBuf, profile_path: Option<PathBuf>) -> Result<()> {
         let age = ((now - ts).max(0.0) / 3600.0) as u64;
         println!("  last saved     : {age} hour(s) ago");
     }
-    println!("  device stamp   : {}", jar.device.as_deref().unwrap_or("(none)"));
+    println!(
+        "  device stamp   : {}",
+        jar.device.as_deref().unwrap_or("(none)")
+    );
     println!(
         "  Google login   : {} ({} anchor cookie(s))",
-        if jar.holds_google_login() { "LIVE" } else { "not detected" },
+        if jar.holds_google_login() {
+            "LIVE"
+        } else {
+            "not detected"
+        },
         auth.len()
     );
     if !auth.is_empty() {
@@ -561,10 +570,8 @@ fn cmd_gesture(a: GestureArgs) -> Result<()> {
 /// test camera clip when asked.
 fn apply_media(a: &LaunchArgs, profile: &mut Profile) -> Result<()> {
     use quark_core::media::{write_test_y4m, MediaPolicy};
-    let want = a.fake_media
-        || a.fake_video.is_some()
-        || a.fake_audio.is_some()
-        || a.make_camera.is_some();
+    let want =
+        a.fake_media || a.fake_video.is_some() || a.fake_audio.is_some() || a.make_camera.is_some();
     if !want {
         return Ok(());
     }
@@ -646,7 +653,8 @@ fn cmd_proxy(a: ProxyArgs) -> Result<()> {
         ..Default::default()
     };
 
-    let mut browser = LaunchedBrowser::launch(&profile, &opts).context("launching through proxy")?;
+    let mut browser =
+        LaunchedBrowser::launch(&profile, &opts).context("launching through proxy")?;
     let ips = browser.detect_public_ips();
     browser.kill();
 
@@ -664,13 +672,23 @@ fn cmd_proxy(a: ProxyArgs) -> Result<()> {
         return Ok(());
     }
 
-    println!("  exit IPv4     : {}", report.ipv4.as_deref().unwrap_or("(none)"));
-    println!("  exit IPv6     : {}", report.ipv6.as_deref().unwrap_or("(none)"));
+    println!(
+        "  exit IPv4     : {}",
+        report.ipv4.as_deref().unwrap_or("(none)")
+    );
+    println!(
+        "  exit IPv6     : {}",
+        report.ipv6.as_deref().unwrap_or("(none)")
+    );
     if report.is_dual_stack() {
         println!("  dual-stack    : YES — IPv4 and IPv6 differ; sites may see two exits.");
         println!("                  → pin --ip-version to v4 or v6 to avoid the leak.");
     }
-    println!("  expected tz   : {} ({})", expected_geo.timezone, geo_country.to_uppercase());
+    println!(
+        "  expected tz   : {} ({})",
+        expected_geo.timezone,
+        geo_country.to_uppercase()
+    );
     if report.ipv4.is_none() && report.ipv6.is_none() {
         println!("  result        : NO exit IP seen — the proxy did not carry traffic.");
         std::process::exit(1);
@@ -715,6 +733,7 @@ fn cmd_verify(a: VerifyArgs) -> Result<()> {
         port: a.launch.port,
         keep_user_data: a.launch.keep_user_data,
         user_data_dir: None,
+        responsive: false,
         extra_args,
         auto_download: true,
     };
@@ -724,7 +743,9 @@ fn cmd_verify(a: VerifyArgs) -> Result<()> {
     browser.wait_until_loaded((a.settle.max(1) * 10) as u32);
     std::thread::sleep(std::time::Duration::from_millis(400));
 
-    let trace = browser.traffic_trace().context("reading the performance timeline")?;
+    let trace = browser
+        .traffic_trace()
+        .context("reading the performance timeline")?;
     let playback = match &a.playback {
         Some(sel) => Some(
             browser
@@ -743,10 +764,34 @@ fn cmd_verify(a: VerifyArgs) -> Result<()> {
 
     let yn = |b: bool| if b { "yes" } else { "NO" };
     println!("Verifying: {url}");
-    println!("  status        : {}", if trace.status == 0 { "(opaque)".into() } else { trace.status.to_string() });
-    println!("  protocol/TLS  : {} / {}", if trace.protocol.is_empty() { "?" } else { &trace.protocol }, yn(trace.tls));
-    println!("  handshake     : {} (connect {:.0} ms, TLS {:.0} ms, TTFB {:.0} ms)", yn(trace.handshake_ok()), trace.connect_ms, trace.tls_ms, trace.ttfb_ms);
-    println!("  bytes         : doc {} B, {} sub-resources = {} B", trace.transfer_size, trace.resource_count, trace.resource_bytes);
+    println!(
+        "  status        : {}",
+        if trace.status == 0 {
+            "(opaque)".into()
+        } else {
+            trace.status.to_string()
+        }
+    );
+    println!(
+        "  protocol/TLS  : {} / {}",
+        if trace.protocol.is_empty() {
+            "?"
+        } else {
+            &trace.protocol
+        },
+        yn(trace.tls)
+    );
+    println!(
+        "  handshake     : {} (connect {:.0} ms, TLS {:.0} ms, TTFB {:.0} ms)",
+        yn(trace.handshake_ok()),
+        trace.connect_ms,
+        trace.tls_ms,
+        trace.ttfb_ms
+    );
+    println!(
+        "  bytes         : doc {} B, {} sub-resources = {} B",
+        trace.transfer_size, trace.resource_count, trace.resource_bytes
+    );
     println!("  real traffic  : {}", yn(trace.verified()));
     if let Some(p) = &playback {
         if p.found {
@@ -759,11 +804,18 @@ fn cmd_verify(a: VerifyArgs) -> Result<()> {
                 if p.paused { "paused" } else { "playing" }
             );
         } else {
-            println!("  playback      : element '{}' not found", a.playback.as_deref().unwrap_or(""));
+            println!(
+                "  playback      : element '{}' not found",
+                a.playback.as_deref().unwrap_or("")
+            );
         }
     }
 
-    let ok = trace.verified() && playback.as_ref().map(|p| !p.found || p.is_playing()).unwrap_or(true);
+    let ok = trace.verified()
+        && playback
+            .as_ref()
+            .map(|p| !p.found || p.is_playing())
+            .unwrap_or(true);
     if !ok {
         std::process::exit(1);
     }
@@ -787,6 +839,7 @@ fn cmd_screenshot(a: ScreenshotArgs) -> Result<()> {
         port: 0,
         keep_user_data: false,
         user_data_dir: None,
+        responsive: false,
         extra_args,
         auto_download: true,
     };
@@ -861,7 +914,11 @@ fn cmd_generate(a: GenerateArgs) -> Result<()> {
         a.webrtc,
         a.ip_version,
     );
-    apply_proxy(a.proxy.as_deref(), a.expected_country.as_deref(), &mut profile)?;
+    apply_proxy(
+        a.proxy.as_deref(),
+        a.expected_country.as_deref(),
+        &mut profile,
+    )?;
     report_issues(&profile);
     let json = profile.to_json()?;
     match a.out {
@@ -933,6 +990,7 @@ fn cmd_leak_check(a: LaunchArgs) -> Result<()> {
         port: a.port,
         keep_user_data: false,
         user_data_dir: None,
+        responsive: false,
         extra_args,
         auto_download: true,
     };
@@ -1034,7 +1092,11 @@ fn cmd_launch(a: LaunchArgs, bridge: bool) -> Result<()> {
     }
 
     apply_media(&a, &mut profile)?;
-    apply_proxy(a.proxy.as_deref(), a.expected_country.as_deref(), &mut profile)?;
+    apply_proxy(
+        a.proxy.as_deref(),
+        a.expected_country.as_deref(),
+        &mut profile,
+    )?;
 
     if !bridge {
         report_issues(&profile);
@@ -1060,6 +1122,7 @@ fn cmd_launch(a: LaunchArgs, bridge: bool) -> Result<()> {
         port: a.port,
         keep_user_data,
         user_data_dir,
+        responsive: false,
         extra_args,
         auto_download: true,
     };
@@ -1070,11 +1133,16 @@ fn cmd_launch(a: LaunchArgs, bridge: bool) -> Result<()> {
     if let Some(path) = &a.session {
         match browser.load_session(path) {
             Ok(n) if n > 0 => eprintln!("session: restored {n} cookie(s) from {}", path.display()),
-            Ok(_) => eprintln!("session: {} is empty/absent, starting fresh", path.display()),
+            Ok(_) => eprintln!(
+                "session: {} is empty/absent, starting fresh",
+                path.display()
+            ),
             Err(e) => eprintln!("session: could not restore ({e})"),
         }
         if let Some(url) = &deferred_url {
-            browser.navigate(url).context("navigating after session restore")?;
+            browser
+                .navigate(url)
+                .context("navigating after session restore")?;
         }
     }
 

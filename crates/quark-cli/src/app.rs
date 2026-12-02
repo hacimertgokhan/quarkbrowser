@@ -1,11 +1,11 @@
 //! `quark app` — the standalone, double-click browser shell.
 //!
-//! Launches a hardened Quark browser and injects an **integrated toolbar** into
-//! every page (shadow DOM, English UI). A tiny local HTTP control server backs
-//! the toolbar and a dashboard home page, so the user can browse, swap identity,
-//! toggle WebRTC/IP-stack, run leak/traffic checks and manage the session —
-//! without touching a terminal. The toolbar is intentionally only present in
-//! this app mode, never in `quark launch` stealth automation.
+//! Launches a hardened Quark browser with its **native browser chrome** (no
+//! overlay is injected into pages) and opens a local dashboard tab. A tiny HTTP
+//! control server backs that dashboard, so the user can swap identity, toggle
+//! WebRTC/IP-stack, run leak/traffic checks and manage the session — without
+//! touching a terminal. Browsing itself uses the real browser UI: tabs, address
+//! bar, resizing and fullscreen all behave normally.
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
@@ -21,7 +21,6 @@ use quark_launch::{IpReport, LaunchOptions, LaunchedBrowser};
 use serde_json::{json, Value};
 
 const PANEL_HTML: &str = include_str!("../assets/panel.html");
-const TOOLBAR_JS: &str = include_str!("../assets/toolbar.js");
 
 /// Options for the app shell (mostly initial identity defaults).
 pub struct AppOptions {
@@ -42,7 +41,6 @@ struct App {
     browser: LaunchedBrowser,
     settings: Settings,
     session_path: PathBuf,
-    base: String,
     last_ips: IpReport,
 }
 
@@ -140,7 +138,7 @@ pub fn run(opts: AppOptions) -> Result<()> {
 /// Start the browser + control server and return the shared state and base URL,
 /// without blocking. `run` adds the wait-for-close loop; tests use this directly.
 fn start(opts: AppOptions) -> Result<(Arc<Mutex<App>>, String)> {
-    // The control server binds first so we know the port for the toolbar/home.
+    // The control server binds first so we know the port for the dashboard.
     let listener = TcpListener::bind("127.0.0.1:0").context("binding control server")?;
     let port = listener.local_addr()?.port();
     let base = format!("http://127.0.0.1:{port}");
@@ -167,20 +165,19 @@ fn start(opts: AppOptions) -> Result<(Arc<Mutex<App>>, String)> {
         headless: opts.headless,
         extra_args,
         auto_download: true,
+        // A visible, interactive browser: let the real window drive the viewport
+        // so resizing and fullscreen behave like a normal browser.
+        responsive: true,
         ..Default::default()
     };
 
     eprintln!("Quark: starting the browser…");
-    let mut browser = LaunchedBrowser::launch(&profile, &launch_opts).context("launching browser")?;
-    // Inject the integrated toolbar on every page.
-    let toolbar = TOOLBAR_JS.replace("__QUARK_BASE__", &base);
-    browser.add_init_script(&toolbar).context("injecting toolbar")?;
+    let browser = LaunchedBrowser::launch(&profile, &launch_opts).context("launching browser")?;
 
     let app = Arc::new(Mutex::new(App {
         browser,
         settings,
         session_path: opts.session_path,
-        base: base.clone(),
         last_ips: IpReport::default(),
     }));
 
@@ -189,7 +186,11 @@ fn start(opts: AppOptions) -> Result<(Arc<Mutex<App>>, String)> {
         let app = app.clone();
         std::thread::spawn(move || serve(listener, app));
     }
-    app.lock().unwrap().browser.navigate(&format!("{base}/")).context("opening dashboard")?;
+    app.lock()
+        .unwrap()
+        .browser
+        .navigate(&format!("{base}/"))
+        .context("opening dashboard")?;
 
     Ok((app, base))
 }
@@ -251,12 +252,11 @@ fn handle(mut stream: TcpStream, app: Arc<Mutex<App>>) -> std::io::Result<()> {
     };
     let route = req.path.split('?').next().unwrap_or("/");
     let (status, ctype, body): (&str, &str, Vec<u8>) = match (req.method.as_str(), route) {
-        ("GET", "/") => ("200 OK", "text/html; charset=utf-8", PANEL_HTML.as_bytes().to_vec()),
-        ("GET", "/toolbar.js") => {
-            let base = app.lock().unwrap().base.clone();
-            let js = TOOLBAR_JS.replace("__QUARK_BASE__", &base);
-            ("200 OK", "application/javascript; charset=utf-8", js.into_bytes())
-        }
+        ("GET", "/") => (
+            "200 OK",
+            "text/html; charset=utf-8",
+            PANEL_HTML.as_bytes().to_vec(),
+        ),
         ("GET", "/api/state") => json_resp(api_state(&app)),
         ("POST", "/api/identity") => json_resp(api_identity(&app, &req.body)),
         ("POST", "/api/verify") => json_resp(api_verify(&app)),
@@ -286,7 +286,10 @@ fn api_state(app: &Arc<Mutex<App>>) -> Value {
     let a = app.lock().unwrap();
     let identity = format!(
         "{} {} · {} · {}",
-        a.settings.os, a.settings.device, a.settings.country.to_uppercase(), a.browser.device_digest
+        a.settings.os,
+        a.settings.device,
+        a.settings.country.to_uppercase(),
+        a.browser.device_digest
     );
     json!({
         "identity": identity,
@@ -302,11 +305,21 @@ fn api_identity(app: &Arc<Mutex<App>>, body: &[u8]) -> Value {
     let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
     let mut a = app.lock().unwrap();
     let s = &mut a.settings;
-    if let Some(x) = v.get("os").and_then(Value::as_str) { s.os = x.to_string(); }
-    if let Some(x) = v.get("device").and_then(Value::as_str) { s.device = x.to_string(); }
-    if let Some(x) = v.get("country").and_then(Value::as_str) { s.country = x.to_string(); }
-    if let Some(x) = v.get("webrtc").and_then(Value::as_str) { s.webrtc = x.to_string(); }
-    if let Some(x) = v.get("ipVersion").and_then(Value::as_str) { s.ip_version = x.to_string(); }
+    if let Some(x) = v.get("os").and_then(Value::as_str) {
+        s.os = x.to_string();
+    }
+    if let Some(x) = v.get("device").and_then(Value::as_str) {
+        s.device = x.to_string();
+    }
+    if let Some(x) = v.get("country").and_then(Value::as_str) {
+        s.country = x.to_string();
+    }
+    if let Some(x) = v.get("webrtc").and_then(Value::as_str) {
+        s.webrtc = x.to_string();
+    }
+    if let Some(x) = v.get("ipVersion").and_then(Value::as_str) {
+        s.ip_version = x.to_string();
+    }
     match v.get("seed").and_then(Value::as_u64) {
         Some(x) => s.seed = x,
         None => s.seed = crate::random_seed(),
@@ -314,7 +327,10 @@ fn api_identity(app: &Arc<Mutex<App>>, body: &[u8]) -> Value {
     let profile = a.settings.to_profile();
     let summary = format!(
         "{} {} · {} · seed {}",
-        a.settings.os, a.settings.device, a.settings.country.to_uppercase(), a.settings.seed
+        a.settings.os,
+        a.settings.device,
+        a.settings.country.to_uppercase(),
+        a.settings.seed
     );
     match a.browser.reapply_identity(&profile) {
         Ok(()) => json!({ "ok": true, "summary": summary }),
@@ -389,14 +405,21 @@ mod tests {
     #[test]
     fn settings_map_to_a_consistent_profile() {
         let s = Settings {
-            os: "macos".into(), device: "desktop".into(), country: "DE".into(),
-            seed: 42, webrtc: "disable-all".into(), ip_version: "v4".into(),
+            os: "macos".into(),
+            device: "desktop".into(),
+            country: "DE".into(),
+            seed: 42,
+            webrtc: "disable-all".into(),
+            ip_version: "v4".into(),
         };
         let p = s.to_profile();
         assert_eq!(p.network.webrtc, WebRtcPolicy::DisableAll);
         assert_eq!(p.network.ip_version, IpVersion::V4);
         // The generated identity is internally consistent.
-        assert!(quark_core::consistency::is_valid(&p), "profile must be consistent");
+        assert!(
+            quark_core::consistency::is_valid(&p),
+            "profile must be consistent"
+        );
     }
 
     #[test]
@@ -419,9 +442,15 @@ mod tests {
             return;
         };
         let opts = AppOptions {
-            os: "windows".into(), device: "desktop".into(), country: "US".into(),
-            seed: Some(7), executable: Some(exe.into()), no_sandbox: true, headless: true,
-            fake_media: false, session_path: std::env::temp_dir().join("quark-app-test.json"),
+            os: "windows".into(),
+            device: "desktop".into(),
+            country: "US".into(),
+            seed: Some(7),
+            executable: Some(exe.into()),
+            no_sandbox: true,
+            headless: true,
+            fake_media: false,
+            session_path: std::env::temp_dir().join("quark-app-test.json"),
             extra_args: vec!["--disable-gpu".into()],
         };
         let (app, base) = start(opts).expect("start app");
@@ -429,13 +458,18 @@ mod tests {
         let get = |path: &str| http_get(&base, path);
         // Dashboard served.
         assert!(get("/").contains("Quark Browser"), "dashboard HTML");
-        // Toolbar has the base URL substituted in.
-        assert!(get("/toolbar.js").contains(&base), "toolbar base injected");
         // State reports the identity.
         let state = get("/api/state");
-        assert!(state.contains("\"identity\""), "state has identity: {state}");
+        assert!(
+            state.contains("\"identity\""),
+            "state has identity: {state}"
+        );
         // Swap identity via the API.
-        let r = http_post(&base, "/api/identity", "{\"os\":\"android\",\"device\":\"mobile\",\"country\":\"DE\",\"seed\":99}");
+        let r = http_post(
+            &base,
+            "/api/identity",
+            "{\"os\":\"android\",\"device\":\"mobile\",\"country\":\"DE\",\"seed\":99}",
+        );
         assert!(r.contains("\"ok\":true"), "identity applied: {r}");
 
         app.lock().unwrap().browser.kill();
@@ -443,7 +477,10 @@ mod tests {
 
     #[cfg(test)]
     fn http_get(base: &str, path: &str) -> String {
-        raw_http(base, &format!("GET {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"))
+        raw_http(
+            base,
+            &format!("GET {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"),
+        )
     }
     #[cfg(test)]
     fn http_post(base: &str, path: &str, body: &str) -> String {
@@ -463,6 +500,8 @@ mod tests {
         s.write_all(req.as_bytes()).unwrap();
         let mut buf = String::new();
         s.read_to_string(&mut buf).unwrap();
-        buf.split_once("\r\n\r\n").map(|(_, b)| b.to_string()).unwrap_or(buf)
+        buf.split_once("\r\n\r\n")
+            .map(|(_, b)| b.to_string())
+            .unwrap_or(buf)
     }
 }
