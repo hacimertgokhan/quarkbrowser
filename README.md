@@ -4,7 +4,7 @@
 
 <p>
 <a href="https://github.com/hacimertgokhan/quarkbrowser/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/hacimertgokhan/quarkbrowser/actions/workflows/ci.yml/badge.svg"></a>
-<a href="https://github.com/hacimertgokhan/quarkbrowser/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/hacimertgokhan/quarkbrowser?color=7b61ff"></a>
+<a href="https://github.com/hacimertgokhan/quarkbrowser/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/hacimertgokhan/quarkbrowser?color=5f7a47"></a>
 <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
 <img alt="Engine: Rust" src="https://img.shields.io/badge/engine-Rust-b7410e.svg">
 <img alt="unsafe: forbidden" src="https://img.shields.io/badge/unsafe-forbidden-success.svg">
@@ -63,9 +63,10 @@ Want it as a proper app in your menu / Launchpad? Run **`quark install`** (and `
 one-line installer below does this for you and **verifies the release's SHA-256 checksum** before installing.
 
 No browser installed? **Quark downloads one for you** (a pinned Chrome-for-Testing into `~/.quark-browsers`, one time)
-and opens. You land on a **Quark dashboard tab** — identity (OS / device / country / seed), WebRTC and IP-stack
-toggles, and one-click **leak** and **traffic-verify** checks. Sites open in normal browser tabs with the browser's
-native chrome, so the page is never covered by an overlay. Everything in English, no terminal required.
+and opens. You land on a **Quark dashboard tab** — a green control center with identity (OS / device / country / seed),
+WebRTC and IP-stack toggles, one-click **leak** and **traffic-verify** checks, and toast notifications for every action.
+Sites open in normal browser tabs with the browser's native chrome — tabs, address bar, resizing and fullscreen all
+behave normally, so the page is never covered by an overlay. Everything in English, no terminal required.
 
 Prefer the command line? `quark` (no arguments) opens the same app; every subcommand below is still there.
 
@@ -142,10 +143,11 @@ Same page, same machine, as a Turkish Android phone and a US Mac — one tool, t
 ## Features
 
 #### Standalone app with a dashboard
-`quark app` (the default with no arguments) opens a hardened browser and a **Quark dashboard tab** — identity switcher,
-WebRTC / IP-stack toggles, and one-click leak / traffic-verify — all served by a tiny local control server. Browsing uses
-the real browser chrome (tabs, address bar, resize, fullscreen); nothing is injected over the page. The release binary
-opens it on double-click. No browser installed? Quark downloads one automatically.
+`quark app` (the default with no arguments) opens a hardened browser and a **green Quark dashboard tab** — identity
+switcher, WebRTC / IP-stack toggles, one-click leak / traffic-verify, and toast notifications — all served by a tiny
+local control server. Browsing uses the real browser chrome (tabs, address bar, resize, fullscreen); nothing is injected
+over the page. Interactive desktop sessions get a responsive viewport, while mobile profiles keep their emulated one.
+The release binary opens it on double-click. No browser installed? Quark downloads one automatically.
 
 #### Fingerprint — one coherent, seeded identity
 Drives `navigator` + `userAgentData` (Client Hints), screen/DPR, WebGL `UNMASKED_*`, the **WebGPU adapter**, hardware,
@@ -326,11 +328,11 @@ All crates are `#![forbid(unsafe_code)]`. See [architecture](docs/architecture.m
 
 ## Tested, end to end
 
-- **81 unit + integration tests** across every crate — generation determinism, the consistency checker catching real
+- **84 unit + integration tests** across every crate — generation determinism, the consistency checker catching real
   contradictions, leak auditing, IPv6 bracketing, humanized typing & touch gestures, lossless cookie round-trips
   (Secure/`__Secure-` prefix preserved), device-identity stability, proxy-URL parsing, fake-media flags, the Y4M writer,
   traffic-trace verdicts, the app's HTTP request parsing and identity mapping, browser-download platform logic, builder,
-  arg building, CDP discovery.
+  arg building (including responsive vs. mobile viewport), CDP discovery.
 - **Live tests against real Chrome 158** — assert from inside the page that `webdriver` is `false`, platform is `Win32`,
   cores/UA/WebGL are spoofed; that a **Google login survives a restart** under the same device identity; that a
   **fake camera really plays** a generated clip while its track label stays believable (no `Fake …`, no file path).

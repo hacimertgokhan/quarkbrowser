@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.3.2] — 2026-12-02
+
+### Changed
+
+- **README refresh.** The release badge is green, and the docs now describe the
+  green dashboard, native browser chrome, responsive viewport and toast
+  notifications; the test count is updated.
+- **Slimmer, themed scrollbar.** The dashboard scrollbar is now slim with a
+  transparent track and a rounded green thumb that blends with the page instead
+  of showing a white gutter.
+
 ## [0.3.1] — 2026-12-02
 
 ### Changed
