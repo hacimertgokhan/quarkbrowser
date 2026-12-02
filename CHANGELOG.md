@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-02
+
+### Changed
+
+- **New app UI** — the dashboard and the integrated toolbar are rebuilt in the
+  spirit of the Zeslee layout: a centered hero, generous white space, soft
+  rounded cards and a clean nav. The colour palette now comes from ikas
+  (`#3034ff` indigo primary, `#121926` ink, `#f8fafc` paper, `#e3e8ef` borders),
+  with light theme panels and a dark result console. Icons use ikas' thin,
+  rounded stroke style, and the app icon reuses the ikas mark.
+- The dashboard is now responsive, with anchored sections (Identity, Network,
+  Session), a feature strip and subtle motion that respects reduced-motion.
+
 ## [0.2.3] — 2026-12-01
 
 ### Added
