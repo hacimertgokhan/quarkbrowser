@@ -8,7 +8,9 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 
+#include "base/command_line.h"
 #include "base/environment.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
@@ -20,34 +22,30 @@ namespace quark {
 
 namespace {
 
-// The Profile JSON uses camelCase (see quark-core). Reach a nested string by a
-// "fingerprint.navigator.platform"-style dotted path.
-const std::string* FindString(const base::Value::Dict& root, const char* path) {
-  const base::Value::Dict* cur = &root;
-  std::string key;
-  const char* p = path;
+// Walk a "fingerprint.navigator.platform"-style dotted path using string_view
+// so we avoid raw pointer arithmetic (-Wunsafe-buffer-usage).
+const std::string* FindString(const base::DictValue& root,
+                              std::string_view path) {
+  const base::DictValue* cur = &root;
   while (true) {
-    if (*p == '.' || *p == '\0') {
-      if (*p == '\0') {
-        return cur ? cur->FindString(key) : nullptr;
-      }
-      const base::Value::Dict* next = cur ? cur->FindDict(key) : nullptr;
-      if (!next) {
-        return nullptr;
-      }
-      cur = next;
-      key.clear();
-      ++p;
-    } else {
-      key.push_back(*p++);
+    auto dot = path.find('.');
+    if (dot == std::string_view::npos) {
+      return cur ? cur->FindString(path) : nullptr;
     }
+    std::string_view key = path.substr(0, dot);
+    const base::DictValue* next = cur ? cur->FindDict(key) : nullptr;
+    if (!next) {
+      return nullptr;
+    }
+    cur = next;
+    path = path.substr(dot + 1);
   }
 }
 
-std::optional<int> FindInt(const base::Value::Dict& root,
-                           const char* dict_path,
-                           const char* leaf) {
-  const base::Value::Dict* d = root.FindDictByDottedPath(dict_path);
+std::optional<int> FindInt(const base::DictValue& root,
+                           std::string_view dict_path,
+                           std::string_view leaf) {
+  const base::DictValue* d = root.FindDictByDottedPath(dict_path);
   return d ? d->FindInt(leaf) : std::nullopt;
 }
 
@@ -65,24 +63,34 @@ QuarkProfile::QuarkProfile() {
 QuarkProfile::~QuarkProfile() = default;
 
 bool QuarkProfile::Load() {
-  auto env = base::Environment::Create();
-  std::string path;
-  if (!env->GetVar("QUARK_PROFILE", &path) || path.empty()) {
-    return false;
-  }
-
   std::string text;
-  if (!base::ReadFileToString(base::FilePath::FromUTF8Unsafe(path), &text)) {
+  // Prefer an inline profile passed on the command line: child (renderer)
+  // processes inherit it and it avoids renderer-sandbox file restrictions.
+  const base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
+  if (command_line && command_line->HasSwitch("quark-profile-json")) {
+    text = command_line->GetSwitchValueASCII("quark-profile-json");
+  } else {
+    auto env = base::Environment::Create();
+    std::optional<std::string> path = env->GetVar("QUARK_PROFILE");
+    if (!path || path->empty()) {
+      return false;
+    }
+    if (!base::ReadFileToString(base::FilePath::FromUTF8Unsafe(*path), &text)) {
+      return false;
+    }
+  }
+  if (text.empty()) {
     return false;
   }
 
-  std::optional<base::Value> parsed = base::JSONReader::Read(text);
+  std::optional<base::Value> parsed =
+      base::JSONReader::Read(text, base::JSON_PARSE_RFC);
   if (!parsed || !parsed->is_dict()) {
     return false;
   }
-  const base::Value::Dict& root = parsed->GetDict();
+  const base::DictValue& root = parsed->GetDict();
 
-  auto str = [&](const char* dotted) -> std::string {
+  auto str = [&](std::string_view dotted) -> std::string {
     const std::string* s = FindString(root, dotted);
     return s ? *s : std::string();
   };
@@ -106,10 +114,11 @@ bool QuarkProfile::Load() {
   }
 
   // The primary language, plus the accept-languages list.
-  if (const std::string* lang = FindString(root, "geo.locale"); lang && !lang->empty()) {
+  if (const std::string* lang = FindString(root, "geo.locale");
+      lang && !lang->empty()) {
     languages_.push_back(*lang);
   }
-  if (const base::Value::List* langs =
+  if (const base::ListValue* langs =
           root.FindListByDottedPath("fingerprint.navigator.languages")) {
     languages_.clear();
     for (const base::Value& l : *langs) {

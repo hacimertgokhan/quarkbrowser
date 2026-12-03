@@ -27,6 +27,13 @@
 #   QUARK_SRC_ROOT             where to put the checkout (default: ./.chromium)
 set -euo pipefail
 
+# depot_tools' CIPD bootstrap parses its digest files with bash regex ranges.
+# A non-C locale (e.g. tr_TR.UTF-8) changes how character ranges like [0-9a-z]
+# match, which makes it fail with "Platform linux-amd64 is not supported".
+# Force the C locale for the whole build.
+export LC_ALL=C
+export LANG=C
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC_ROOT="${QUARK_SRC_ROOT:-$ROOT/.chromium}"
 MILESTONE="${QUARK_CHROMIUM_MILESTONE:-}"
@@ -55,7 +62,10 @@ cmd_sync() {
   [ -n "$MILESTONE" ] || die "Set QUARK_CHROMIUM_MILESTONE to the Chromium tag to build (e.g. 131.0.6778.86)."
   [ -d "$SRC/.git" ] || die "No checkout — run: build/build.sh fetch"
   log "Checking out Chromium $MILESTONE…"
-  ( cd "$SRC" && git fetch --tags --depth 1 origin "refs/tags/$MILESTONE" && git checkout "tags/$MILESTONE" )
+  # Fetch only the requested tag. `--tags` makes git negotiate every tag and
+  # can stall for a long time on a shallow `--no-history` checkout.
+  ( cd "$SRC" && git fetch --no-tags --depth 1 origin \
+      "refs/tags/$MILESTONE:refs/tags/$MILESTONE" && git checkout "tags/$MILESTONE" )
   log "Running gclient sync for $MILESTONE…"
   ( cd "$SRC" && gclient sync -D --force --reset --with_branch_heads )
   ( cd "$SRC" && gclient runhooks )

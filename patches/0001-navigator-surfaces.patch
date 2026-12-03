@@ -1,0 +1,142 @@
+diff --git a/third_party/blink/renderer/core/BUILD.gn b/third_party/blink/renderer/core/BUILD.gn
+index a96e9c9df2..7a7a043e6e 100644
+--- a/third_party/blink/renderer/core/BUILD.gn
++++ b/third_party/blink/renderer/core/BUILD.gn
+@@ -421,6 +421,7 @@ component("core") {
+     "//mojo/public/cpp/system",
+     "//printing/buildflags",
+     "//printing/mojom:mojom_blink",
++    "//quark:quark_profile",
+     "//services/metrics/public/cpp:metrics_cpp",
+     "//services/metrics/public/cpp:ukm_builders",
+     "//services/metrics/public/mojom",
+diff --git a/third_party/blink/renderer/core/events/navigator_events.cc b/third_party/blink/renderer/core/events/navigator_events.cc
+index a57561775c..5dcaabc006 100644
+--- a/third_party/blink/renderer/core/events/navigator_events.cc
++++ b/third_party/blink/renderer/core/events/navigator_events.cc
+@@ -28,6 +28,7 @@
+  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
+ 
++#include "quark/quark_profile.h"
+ #include "third_party/blink/renderer/core/events/navigator_events.h"
+ 
+ #include "third_party/blink/renderer/core/frame/local_dom_window.h"
+@@ -38,6 +39,11 @@
+ namespace blink {
+ 
+ int32_t NavigatorEvents::maxTouchPoints(Navigator& navigator) {
++  // Quark Tier 0: maxTouchPoints comes from the profile.
++  const quark::QuarkProfile& quark_profile = quark::QuarkProfile::Get();
++  if (quark_profile.Active()) {
++    return static_cast<int32_t>(quark_profile.MaxTouchPoints());
++  }
+   LocalDOMWindow* window = navigator.DomWindow();
+   return window ? window->GetFrame()->GetSettings()->GetMaxTouchPoints() : 0;
+ }
+diff --git a/third_party/blink/renderer/core/execution_context/navigator_base.cc b/third_party/blink/renderer/core/execution_context/navigator_base.cc
+index 83f427c5ec..19e1a3f6bd 100644
+--- a/third_party/blink/renderer/core/execution_context/navigator_base.cc
++++ b/third_party/blink/renderer/core/execution_context/navigator_base.cc
+@@ -7,6 +7,7 @@
+ #include "base/feature_list.h"
+ #include "build/build_config.h"
+ #include "third_party/blink/public/common/features.h"
++#include "quark/quark_profile.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
+ #include "third_party/blink/renderer/core/frame/navigator_concurrent_hardware.h"
+ #include "third_party/blink/renderer/core/probe/core_probes.h"
+@@ -62,11 +63,21 @@ NavigatorBase::NavigatorBase(ExecutionContext* context)
+     : NavigatorLanguage(context), ExecutionContextClient(context) {}
+ 
+ String NavigatorBase::userAgent() const {
++  // Quark Tier 0: the engine itself reports the profile's user agent.
++  const quark::QuarkProfile& quark_profile = quark::QuarkProfile::Get();
++  if (quark_profile.Active() && !quark_profile.UserAgent().empty()) {
++    return String::FromUtf8(std::string_view(quark_profile.UserAgent()));
++  }
+   ExecutionContext* execution_context = GetExecutionContext();
+   return execution_context ? execution_context->UserAgent() : String();
+ }
+ 
+ String NavigatorBase::platform() const {
++  // Quark Tier 0: platform comes from the engine, not a JS override.
++  const quark::QuarkProfile& quark_profile = quark::QuarkProfile::Get();
++  if (quark_profile.Active() && !quark_profile.Platform().empty()) {
++    return String::FromUtf8(std::string_view(quark_profile.Platform()));
++  }
+ #if BUILDFLAG(IS_ANDROID)
+   // We need to check the ReduceUserAgentMinorVersion feature flag for
+   // Android WebView, which does not currently ship a reduced User-Agent.
+@@ -85,6 +96,11 @@ void NavigatorBase::Trace(Visitor* visitor) const {
+ }
+ 
+ unsigned int NavigatorBase::hardwareConcurrency() const {
++  // Quark Tier 0: report the profile's core count from the engine.
++  const quark::QuarkProfile& quark_profile = quark::QuarkProfile::Get();
++  if (quark_profile.Active() && quark_profile.HardwareConcurrency() > 0) {
++    return quark_profile.HardwareConcurrency();
++  }
+   unsigned int hardware_concurrency =
+       NavigatorConcurrentHardware::hardwareConcurrency();
+ 
+diff --git a/third_party/blink/renderer/core/frame/navigator_device_memory.cc b/third_party/blink/renderer/core/frame/navigator_device_memory.cc
+index 05fa33e456..d04bedcffa 100644
+--- a/third_party/blink/renderer/core/frame/navigator_device_memory.cc
++++ b/third_party/blink/renderer/core/frame/navigator_device_memory.cc
+@@ -2,6 +2,7 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
++#include "quark/quark_profile.h"
+ #include "third_party/blink/renderer/core/frame/navigator_device_memory.h"
+ 
+ #include "third_party/blink/public/common/device_memory/approximated_device_memory.h"
+@@ -12,6 +13,11 @@
+ namespace blink {
+ 
+ float NavigatorDeviceMemory::deviceMemory() const {
++  // Quark Tier 0: device memory comes from the profile.
++  const quark::QuarkProfile& quark_profile = quark::QuarkProfile::Get();
++  if (quark_profile.Active() && quark_profile.DeviceMemoryGb() > 0) {
++    return static_cast<float>(quark_profile.DeviceMemoryGb());
++  }
+   return ApproximatedDeviceMemory::GetApproximatedDeviceMemory();
+ }
+ 
+diff --git a/third_party/blink/renderer/core/frame/navigator_id.cc b/third_party/blink/renderer/core/frame/navigator_id.cc
+index 26681d0fbc..42102428bf 100644
+--- a/third_party/blink/renderer/core/frame/navigator_id.cc
++++ b/third_party/blink/renderer/core/frame/navigator_id.cc
+@@ -33,6 +33,7 @@
+ 
+ #include "base/feature_list.h"
+ #include "build/build_config.h"
++#include "quark/quark_profile.h"
+ #include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
+ 
+@@ -59,6 +60,11 @@ String NavigatorID::appVersion() {
+ }
+ 
+ String NavigatorID::platform() const {
++  // Quark Tier 0: platform comes from the engine profile.
++  const quark::QuarkProfile& quark_profile = quark::QuarkProfile::Get();
++  if (quark_profile.Active() && !quark_profile.Platform().empty()) {
++    return String::FromUtf8(std::string_view(quark_profile.Platform()));
++  }
+ #if BUILDFLAG(IS_MAC)
+   // Match Safari and Mozilla on Mac x86.
+   return "MacIntel";
+@@ -92,6 +98,11 @@ String NavigatorID::productSub() const {
+ }
+ 
+ String NavigatorID::vendor() const {
++  // Quark Tier 0: vendor comes from the engine profile.
++  const quark::QuarkProfile& quark_profile = quark::QuarkProfile::Get();
++  if (quark_profile.Active() && !quark_profile.Vendor().empty()) {
++    return String::FromUtf8(std::string_view(quark_profile.Vendor()));
++  }
+   // Do not change without good cause. History:
+   // https://code.google.com/p/chromium/issues/detail?id=276813
+   // https://www.w3.org/Bugs/Public/show_bug.cgi?id=27786
